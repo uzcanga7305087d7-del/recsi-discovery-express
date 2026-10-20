@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico DUAL · RECSI CNC</title>
+<meta name="theme-color" content="#0C2340">
+</head>
+<body>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  :root{
+    color-scheme:dark;
+    --navy:#0C2340; --navy-2:#132C4F; --navy-3:#0A1B33;
+    --teal:#1D9E75; --orange:#D85A30; --amber:#EF9F27; --paper:#F3F1EA;
+    --line: rgba(243,241,234,0.14); --line-strong: rgba(243,241,234,0.28);
+    --font-display:'Space Grotesk','Segoe UI',sans-serif;
+    --font-mono:'JetBrains Mono','Courier New',monospace;
+    --font-body:'Inter','Segoe UI',sans-serif;
+    --red:#D8464A;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  body{
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/40px 40px,
+      var(--navy);
+    color:var(--paper); font-family:var(--font-body); min-height:100vh; padding:28px 16px 60px;
+  }
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{border:1px solid var(--line-strong); background:linear-gradient(180deg, var(--navy-2), var(--navy-3)); padding:28px 26px 24px; position:relative; overflow:hidden;}
+  .head::before{content:"";position:absolute;top:0;right:0;width:180px;height:180px;background:radial-gradient(circle at top right, rgba(239,159,39,0.18), transparent 70%);}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+  .eyebrow::before{content:"";width:7px;height:7px;background:var(--amber);display:inline-block;transform:rotate(45deg);}
+  h1{font-family:var(--font-display);font-weight:700;font-size:clamp(24px,4vw,32px);margin:0 0 10px;line-height:1.15;letter-spacing:-0.01em;}
+  .lede{color:rgba(243,241,234,0.72);font-size:14.5px;line-height:1.55;max-width:64ch;margin:0;}
+  .obj-box{margin-top:18px;border-left:2px solid var(--teal);padding:10px 14px;background:rgba(29,158,117,0.08);font-size:13px;color:rgba(243,241,234,0.85);line-height:1.5;}
+  .obj-box b{color:var(--teal);font-family:var(--font-mono);font-weight:600;letter-spacing:.03em;}
+
+  .progress-label{font-family:var(--font-mono);font-size:11px;color:rgba(243,241,234,0.55);display:flex;justify-content:space-between;margin-bottom:8px;margin-top:16px;}
+  .progress{display:flex;gap:4px;margin:0 0 22px;flex-wrap:wrap;}
+  .progress .seg{flex:1;min-width:20px;height:5px;background:rgba(243,241,234,0.14);}
+  .progress .seg.done{background:var(--teal);}
+  .progress .seg.current{background:var(--amber);}
+
+  .card{border:1px solid var(--line-strong);background:var(--navy-2);padding:26px 26px 28px;margin-top:2px;}
+  .block-head{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+  .block-icon{width:38px;height:38px;flex:none;border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--amber);background:rgba(239,159,39,0.06);font-size:16px;}
+  .block-title{font-family:var(--font-display);font-size:19px;font-weight:700;margin:0;}
+  .block-sub{font-family:var(--font-mono);font-size:11px;color:rgba(243,241,234,0.5);letter-spacing:.05em;margin-top:2px;}
+
+  .q{margin-bottom:22px;}
+  .q .qtext{display:flex;gap:10px;font-size:14px;line-height:1.45;color:var(--paper);margin-bottom:10px;}
+  .q .qnum{font-family:var(--font-mono);font-size:12px;color:var(--amber);flex:none;padding-top:1px;min-width:26px;}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-left:36px;}
+  @media (max-width:520px){.options{grid-template-columns:1fr;}}
+  .opt{
+    border:1px solid var(--line-strong);background:var(--navy-3);padding:10px 12px;font-size:13px;
+    cursor:pointer;line-height:1.4;transition:all .12s ease;color:rgba(243,241,234,0.82);
+    display:flex;align-items:flex-start;gap:8px;
+  }
+  .opt:hover{border-color:rgba(243,241,234,0.5);}
+  .opt .dot{width:9px;height:9px;border:1px solid rgba(243,241,234,0.5);flex:none;margin-top:3px;border-radius:50%;}
+  .opt.sel{border-color:var(--teal);background:rgba(29,158,117,0.12);color:var(--paper);}
+  .opt.sel .dot{background:var(--teal);border-color:var(--teal);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:560px){.grid2{grid-template-columns:1fr;}}
+  .field label{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:rgba(243,241,234,0.6);display:block;margin-bottom:6px;}
+  .field input, .field select, .field textarea{width:100%;background:var(--navy-3);border:1px solid var(--line-strong);color:var(--paper);font-family:var(--font-body);font-size:14px;padding:10px 12px;}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:none;border-color:var(--teal);}
+  .field textarea{resize:vertical;min-height:64px;line-height:1.45;font-family:inherit;}
+  .field .hint{font-family:var(--font-mono);font-size:10.5px;color:rgba(243,241,234,0.45);margin-top:5px;line-height:1.4;}
+
+  .spin-block{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);}
+  .spin-block .spin-eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:4px;}
+  .spin-block .spin-title{font-family:var(--font-display);font-size:16px;font-weight:700;margin:0 0 6px;}
+  .spin-block .spin-lede{font-size:12.5px;color:rgba(243,241,234,0.6);line-height:1.5;margin:0 0 16px;max-width:60ch;}
+  .spin-block .field{margin-bottom:16px;}
+  .spin-tag{display:inline-block;font-family:var(--font-mono);font-size:10px;letter-spacing:.05em;color:var(--navy-3);background:var(--amber);padding:2px 6px;margin-right:8px;font-weight:700;}
+
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:10px;}
+  .btn{font-family:var(--font-mono);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;padding:12px 18px;border:1px solid var(--line-strong);background:transparent;color:var(--paper);cursor:pointer;transition:all .15s ease;}
+  .btn:hover{border-color:var(--paper);}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:var(--navy-3);font-weight:700;}
+  .btn.primary:hover{background:#22b384;}
+  .btn.orange{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;}
+  .btn.orange:hover{background:#e56b40;}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  a.btn{display:inline-block;text-decoration:none;}
+  .copy-fallback{display:none;width:100%;margin-top:10px;background:var(--navy-3);color:var(--paper);border:1px solid var(--line-strong);font-family:var(--font-mono);font-size:11px;line-height:1.5;padding:10px;min-height:160px;}
+
+  .warn{font-family:var(--font-mono);font-size:11.5px;color:var(--amber);margin-top:10px;display:none;}
+  .warn.show{display:block;}
+
+  /* RESULT / PLAN */
+  .scorebar-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .scorebar-label{width:190px;flex:none;font-size:12.5px;color:rgba(243,241,234,0.8);}
+  .scorebar-track{flex:1;height:8px;background:rgba(243,241,234,0.1);position:relative;}
+  .scorebar-fill{height:100%;}
+  .scorebar-pct{width:42px;flex:none;text-align:right;font-family:var(--font-mono);font-size:11.5px;color:rgba(243,241,234,0.7);}
+  .tag{display:inline-block;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;padding:3px 8px;text-transform:uppercase;border:1px solid;}
+  .tag.critico{color:var(--red);border-color:var(--red);background:rgba(216,70,74,0.1);}
+  .tag.riesgo{color:var(--orange);border-color:var(--orange);background:rgba(216,90,48,0.1);}
+  .tag.estable{color:var(--amber);border-color:var(--amber);background:rgba(239,159,39,0.1);}
+  .tag.optimo{color:var(--teal);border-color:var(--teal);background:rgba(29,158,117,0.1);}
+
+  .plan-section{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);}
+  .plan-section h3{font-family:var(--font-display);font-size:15px;margin:0 0 10px;color:var(--amber);}
+  .plan-item{border-left:2px solid var(--line-strong);padding:8px 14px;margin-bottom:10px;font-size:13.5px;line-height:1.5;color:rgba(243,241,234,0.85);}
+  .plan-item b{color:var(--paper);}
+  .plan-item.crit{border-color:var(--red);}
+  .plan-item.risk{border-color:var(--orange);}
+  .plan-item.ok{border-color:var(--teal);}
+
+  .package-box{margin-top:14px;border:1px solid var(--amber);background:rgba(239,159,39,0.07);padding:14px 16px;font-size:13.5px;color:rgba(243,241,234,0.9);}
+  .package-box b{color:var(--amber);font-family:var(--font-mono);}
+
+  .pdf-callout{
+    margin-top:18px; border:1px solid var(--teal); background:rgba(29,158,117,0.08);
+    padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    font-size:13px; color:rgba(243,241,234,0.85); line-height:1.5;
+  }
+  .pdf-callout b{color:var(--teal);}
+
+  .status{margin-top:16px;padding:12px 14px;border:1px solid var(--line-strong);font-size:13px;display:none;}
+  .status.show{display:block;}
+  .status.ok{border-color:var(--teal);background:rgba(29,158,117,0.1);color:var(--teal);}
+  .status.err{border-color:var(--orange);background:rgba(216,90,48,0.1);color:#ffb499;}
+  .status.pending{border-color:var(--amber);background:rgba(239,159,39,0.08);color:var(--amber);}
+
+  .success-screen{text-align:center;padding:40px 20px;}
+  .success-screen .mark{width:56px;height:56px;margin:0 auto 18px;border:1px solid var(--teal);color:var(--teal);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:24px;}
+
+  .footer-note{margin-top:16px;font-size:11.5px;color:rgba(243,241,234,0.4);font-family:var(--font-mono);line-height:1.6;}
+
+  .btn.small{padding:8px 12px;font-size:10.5px;opacity:.85;}
+  .btn.small:hover{opacity:1;}
+
+  /* ===== Gemba Walk ===== */
+  .gw-q{border:1px solid var(--line-strong);background:var(--navy-3);padding:16px 16px 14px;margin-bottom:18px;}
+  .gw-eje{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;}
+  .gw-id{font-family:var(--font-mono);font-size:10.5px;color:var(--navy-3);background:var(--amber);padding:2px 7px;font-weight:700;margin-right:8px;}
+  .gw-q .qtext{display:flex;font-size:14px;line-height:1.45;color:var(--paper);margin-bottom:10px;}
+  .gw-opts{display:grid;grid-template-columns:1fr;gap:8px;}
+  .gw-meta{font-family:var(--font-mono);font-size:10.5px;color:rgba(243,241,234,0.55);line-height:1.55;margin:10px 0 4px;}
+  .gw-meta b{color:var(--teal);}
+  .gw-chks{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .field .gw-chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.35;color:rgba(243,241,234,0.85);text-transform:none;letter-spacing:0;font-family:var(--font-body);cursor:pointer;}
+  .field .gw-chk input{width:auto;margin-top:2px;}
+  @media (max-width:560px){.gw-chks{grid-template-columns:1fr;}}
+  .gw-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
+  .gw-fields .full{grid-column:1/-1;}
+  @media (max-width:560px){.gw-fields{grid-template-columns:1fr;}}
+
+  /* ===== Reporte ejecutivo en pantalla ===== */
+  .rep h2{font-family:var(--font-display);font-size:15px;color:var(--amber);margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--line);}
+  .rep h2:first-child{border-top:none;margin-top:0;padding-top:0;}
+  .rep p{font-size:13.5px;line-height:1.55;color:rgba(243,241,234,0.85);margin:6px 0;}
+  .rep ul{margin:6px 0 10px;padding-left:20px;font-size:13px;line-height:1.5;color:rgba(243,241,234,0.85);}
+  .rep li{margin-bottom:4px;}
+  .rep .tbl-wrap{overflow-x:auto;margin:8px 0 12px;}
+  .rep table.p-table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px;}
+  .rep table.p-table th{background:var(--navy-3);color:var(--amber);font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;text-align:left;padding:7px 8px;border:1px solid var(--line-strong);}
+  .rep table.p-table td{padding:7px 8px;border:1px solid var(--line);vertical-align:top;line-height:1.4;color:rgba(243,241,234,0.85);}
+
+  
+
+  .rh{font-family:var(--font-display);font-size:15px;color:var(--amber);margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--line);}
+  .rp{font-size:13.5px;line-height:1.55;color:rgba(243,241,234,0.88);margin:6px 0;}
+  .rul{margin:6px 0 6px 18px;padding:0;font-size:13.5px;line-height:1.5;color:rgba(243,241,234,0.88);}
+  .rul li{margin-bottom:4px;}
+  .tbl-wrap{overflow-x:auto;margin:8px 0;}
+  .rt{border-collapse:collapse;width:100%;min-width:560px;font-size:12px;line-height:1.4;}
+  .rt th{background:var(--navy-3);color:var(--amber);font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:7px 8px;border:1px solid var(--line-strong);}
+  .rt td{padding:7px 8px;border:1px solid var(--line);vertical-align:top;color:rgba(243,241,234,0.88);}
+</style>
+<div class="wrap">
+  <div class="head">
+    <div class="eyebrow">Discovery Express · Desarrollo de talento DUAL</div>
+    <h1>Diagnóstico de competencias del personal técnico</h1>
+    <p class="lede">30 preguntas de opción múltiple en tres dimensiones: saber (cognitiva), saber hacer (desempeño) y saber ser (actitudinal), sobre 10 temas de manufactura y mecanizado CNC. Cada respuesta lleva fuente y evidencia. Al terminar, el sistema cruza las tres dimensiones por tema y genera un reporte ejecutivo con enfoque, alcance, propuesta de valor y beneficios.</p>
+    <div class="obj-box"><b>Objetivo específico →</b> Identificar qué tipo de brecha tiene el puesto en cada tema (conocimiento, práctica o hábitos), para elevar el estándar de competencia con el sistema DUAL y aprovechar las fortalezas del equipo. Evalúa puestos o grupos, no personas por nombre.</div>
+  </div>
+  <div id="progressLabel" class="progress-label"></div>
+  <div id="progress" class="progress"></div>
+  <form id="diagForm" onsubmit="return false;">
+    <div class="card step" data-step="0">
+      <div class="block-head"><div class="block-icon">◆</div><div><p class="block-title">Datos del consultor, la empresa y el puesto</p><p class="block-sub">REQUERIDO ANTES DE INICIAR</p></div></div>
+      <div class="grid2">
+        <div class="field"><label>Consultor especialista certificado</label><input type="text" id="consultorNombre" placeholder="Ej. Marco Antonio Soto"></div>
+        <div class="field"><label>Fecha del diagnóstico</label><input type="date" id="fecha"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Empresa</label><input type="text" id="empresa" placeholder="Razón social"></div>
+        <div class="field"><label>Contacto en la empresa</label><input type="text" id="contacto" placeholder="Nombre y puesto"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Puesto o grupo evaluado</label><input type="text" id="puestoEval" placeholder="Ej. Operadores CNC de la celda de titanio"></div>
+        <div class="field"><label>Área o celda</label><input type="text" id="area" placeholder="Ej. Mecanizado crítico"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Personas en el puesto</label><input type="text" id="personas" placeholder="Número aproximado"></div>
+        <div class="field"><label>Turno(s) observado(s)</label><input type="text" id="turno" placeholder="Ej. 1.º y 2.º"></div>
+      </div>
+      <div class="field"><label>Entrevistados (solo función, sin nombres)</label><input type="text" id="entrevistados" placeholder="Ej. Supervisor de turno, líder de celda, 2 operadores"></div>
+      <div class="spin-block">
+        <div class="spin-eyebrow">Contexto del cliente</div>
+        <div class="field"><label>Problema que se quiere resolver con la formación (en palabras del cliente)</label><textarea id="problema" rows="2" placeholder="Textual, sin reinterpretar..."></textarea></div>
+        <div class="field"><label>Objetivo de desarrollo de talento (en palabras del cliente)</label><textarea id="objetivo" rows="2" placeholder="Ej. Que el personal de nuevo ingreso opere solo en 4 semanas..."></textarea></div>
+        <div class="hint" style="font-family:var(--font-mono);font-size:10.5px;color:rgba(243,241,234,0.5);">No registres nombres de personas ni datos personales en la evidencia.</div>
+      </div>
+      <div class="nav"><button type="button" class="btn" disabled>← Anterior</button><button type="button" class="btn primary" onclick="goNext()">Comenzar diagnóstico →</button></div>
+    </div>
+    <div id="dimHost"></div>
+    <div class="card step" data-step="4" style="display:none;">
+      <div class="block-head"><div class="block-icon">✓</div><div><p class="block-title">Resultado y reporte ejecutivo</p><p class="block-sub">GENERADO A PARTIR DE TUS RESPUESTAS</p></div></div>
+      <div id="resultBody"></div>
+      <div class="pdf-callout">
+        <div><b>Comparte este diagnóstico →</b> envía el resumen por WhatsApp o correo y copia el reporte completo para pegarlo en el mensaje. Correo de RECSI CNC: <b>direccion.recsicnc@gmail.com</b></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn primary" onclick="copyDiagnosticText()">Copiar reporte completo →</button>
+          <a class="btn orange" id="waLink" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp →</a>
+          <a class="btn" id="mailLink" href="mailto:direccion.recsicnc@gmail.com" onclick="showMailHint()">Abrir correo →</a>
+        </div>
+      </div>
+      <div class="nav" style="flex-wrap:wrap;"><button type="button" class="btn" onclick="goPrev()">← Anterior</button><button type="button" class="btn small" onclick="copyMailAddress()">Copiar correo de RECSI</button></div>
+      <div id="copyMsg" style="margin-top:8px; font-family:var(--font-mono); font-size:11.5px; color:var(--teal); display:none;"></div>
+      <textarea id="copyFallback" class="copy-fallback" readonly></textarea>
+      <div id="mailMsg" style="margin-top:8px; font-family:var(--font-mono); font-size:11.5px; color:var(--teal); display:none;">Si no se abrió tu app de correo, copia el reporte y envíalo a direccion.recsicnc@gmail.com.</div>
+    </div>
+  </form>
+  <div class="footer-note">RECSI CNC — Red Especializada y Certificada en Servicios de Ingeniería CNC · Diagnóstico preliminar: no es una evaluación individual ni una certificación, y no garantiza ahorros.</div>
+</div>
+<script>
+const DEST_EMAIL = "direccion.recsicnc@gmail.com";
+const DATA = {"d": "No hay información suficiente o requiere validación adicional.", "dims": [["SB", "Dimensión cognitiva · SABER", "Conocimientos técnicos y fundamentos que sostienen el desempeño."], ["SH", "Dimensión de desempeño · SABER HACER", "Lo que la persona ejecuta en la máquina, comprobable con evidencia."], ["SS", "Dimensión actitudinal y despliegue · SABER SER", "Actitudes, hábitos y valores que sostienen la competencia en el turno."]], "temas": ["Planos y especificaciones", "Física de corte y parámetros", "Herramientas de corte y portaherramientas", "Programación y operación CNC", "Setup y cambio de lote", "Metrología y control en piso", "Calidad y reacción a anomalías", "Mantenimiento autónomo", "Seguridad y orden", "Estandarización y transferencia del conocimiento"], "qs": [["SB-01", 1, "¿Cómo demuestra el personal que interpreta el plano y las especificaciones críticas (GD&T, acabados, tolerancias) de la pieza que maquina?", "Explica con sus palabras las características críticas, su tolerancia y cómo se verifican, en piezas reales del turno.", "Identifica cotas y tolerancias básicas, pero tiene dudas en GD&T, acabados o características críticas.", "Depende de que el supervisor o el inspector le diga qué medir; no explica las características críticas.", "Pedir que explique dos características críticas de una pieza en proceso.", "Rechazos por cota fuera de tolerancia", "Lectura de planos y GD&T sobre pieza real, junto a la máquina.", null], ["SH-01", 1, "¿Qué evidencia hay de que el personal verifica el plano, la revisión vigente y la hoja de proceso antes de iniciar la pieza?", "Lo hace en cada lote y deja registro (revisión vigente, hoja de proceso, firma o liberación).", "Lo hace en parte de los lotes o sin dejar registro.", "Inicia con lo que recuerda o con la última pieza; no verifica la revisión.", "Comparar el plano en máquina con la revisión del sistema; revisar registros de liberación.", "Retrabajo por revisión incorrecta", "Rutina de verificación de documentos al arranque, con práctica supervisada.", null], ["SS-01", 1, "¿Qué hábito muestra el personal cuando tiene una duda sobre una especificación?", "Detiene el trabajo, consulta la fuente (plano, ingeniería, calidad) y registra la aclaración.", "Pregunta a un compañero y sigue, sin confirmar con la fuente.", "Decide por criterio propio o continúa para no detener la producción.", "Preguntar qué hizo la última vez que dudó; revisar bitácora de consultas.", "Piezas hechas con interpretación errónea", "Protocolo de consulta y reconocimiento al que detiene a tiempo.", null], ["SB-02", 2, "¿Cómo explica el personal el efecto de la velocidad de corte, el avance por diente y la profundidad en la vida de la herramienta y el acabado del material que más maquina?", "Explica la relación de Vc, fz, ap y ae con desgaste, temperatura y acabado, y sabe qué ajustar ante un síntoma.", "Conoce los valores habituales del trabajo, pero no explica el porqué de los ajustes.", "Solo repite los parámetros que ya funcionan; no sabe qué ajustar ante desgaste o vibración.", "Pedir que explique por qué se usan los parámetros actuales y qué cambiaría ante vibración.", "Vida de herramienta y costo de herramienta por pieza", "Fundamentos de física de corte aplicados en el material real (teoría breve + práctica).", null], ["SH-02", 2, "¿Cómo ajusta el personal los parámetros de corte ante desgaste anormal, vibración o mal acabado?", "Diagnostica la causa, ajusta una variable a la vez, valida en pieza y documenta el cambio autorizado.", "Ajusta por experiencia, sin diagnosticar o sin documentar el cambio.", "Cambia varios parámetros a la vez o baja el avance sin criterio; el cambio no se registra.", "Revisar bitácora de ajustes y observar una intervención por síntoma.", "Tiempo de ciclo real y piezas rechazadas", "Práctica guiada de diagnóstico y ajuste con autorización.", "Todo cambio de parámetros o de proceso en piezas aeroespaciales puede requerir re-calificación (FAI): validar antes de implementarlo."], ["SS-02", 2, "¿Qué actitud muestra el personal hacia validar o mejorar parámetros ya establecidos?", "Propone y prueba mejoras con autorización, y registra los resultados.", "Acepta cambios si se los indican, pero no los propone.", "Se resiste a cambiarlos (“así siempre ha funcionado”) o los modifica sin avisar.", "Preguntar qué mejora propuso en el último trimestre y cómo se autorizó.", "Mejoras propuestas y validadas", "Método de mejora con autorización y registro de resultados.", "Todo cambio de parámetros o de proceso en piezas aeroespaciales puede requerir re-calificación (FAI): validar antes de implementarlo."], ["SB-03", 3, "¿Qué tan bien identifica el personal los modos de desgaste de la herramienta (flanco, entalla, craterización, filo recrecido) y su causa?", "Reconoce los modos de desgaste y los relaciona con su causa y con el ajuste que corresponde.", "Distingue herramienta nueva de desgastada, pero no identifica el modo ni la causa.", "Cambia la herramienta por calendario, ruido o rotura; no interpreta el desgaste.", "Mostrar tres insertos usados y pedir el modo de desgaste y la causa probable.", "Roturas de inserto y costo de herramienta", "Taller de lectura de desgaste con insertos reales del propio proceso.", null], ["SH-03", 3, "¿Cómo gestiona el personal el montaje, el preajuste y el control de vida de la herramienta?", "Preajusta, monta con torque definido y registra vida o piezas por filo; compensa con criterio.", "Monta y compensa correctamente, pero sin registro de vida o sin torque definido.", "Monta a pulso y corrige por prueba y error en la máquina; no hay control de vida.", "Observar un montaje completo; revisar registros de vida y torquímetro.", "Cambios de herramienta no planeados", "Práctica de montaje, preajuste y registro de vida con tutor.", null], ["SS-03", 3, "¿Qué cuidado y responsabilidad muestra el personal con herramientas y portaherramientas?", "Las limpia, guarda y reporta daños y consumos sin que se lo pidan.", "Las cuida cuando hay supervisión; el reporte de daños es irregular.", "Las deja sin limpiar o extraviadas; los daños se ocultan o se descubren después.", "Revisar el estado del área de herramental y el historial de reportes de daño.", "Consumo y pérdida de herramienta", "Hábitos de cuidado de herramental dentro del estándar de la celda.", null], ["SB-04", 4, "¿Cómo demuestra el personal que entiende el programa CNC (códigos G/M, compensaciones, ceros de pieza) y lo que hará la máquina antes de ejecutarlo?", "Lee el programa, explica trayectorias, compensaciones y puntos de riesgo, y los verifica antes de correr.", "Reconoce lo básico, pero depende del programador para interpretar cambios o compensaciones.", "Ejecuta el programa sin poder explicar lo que hace; evita revisarlo o modificarlo.", "Pedir que explique un tramo del programa en pantalla.", "Colisiones y golpes de máquina", "Lectura de programa y simulación guiada, junto al control CNC.", null], ["SH-04", 4, "¿Cómo valida el personal el primer ciclo de un programa nuevo o modificado (simulación, override reducido, bloque a bloque)?", "Sigue un procedimiento: simulación o ensayo en vacío, override controlado y primera pieza liberada.", "Valida de forma parcial o depende de quien conoce mejor la máquina.", "Corre directo a producción o por prueba y error; hay antecedentes de colisión o golpes.", "Observar un primer ciclo; revisar el procedimiento de liberación de programas.", "Colisiones y tiempo de arranque de lote", "Procedimiento de primer ciclo practicado en máquina con tutor.", "Todo cambio de parámetros o de proceso en piezas aeroespaciales puede requerir re-calificación (FAI): validar antes de implementarlo."], ["SS-04", 4, "¿Qué actitud muestra el personal ante riesgos de colisión o dudas del programa?", "Detiene la máquina, reporta y espera validación antes de continuar.", "Reporta tarde o solo si el problema ya ocurrió.", "Prefiere continuar o corregir sin avisar para no perder tiempo.", "Preguntar por la última vez que detuvo la máquina por una duda del programa.", "Incidentes de colisión reportados a tiempo", "Cultura de detener y reportar, con reconocimiento visible.", null], ["SB-05", 5, "¿Cómo explica el personal la diferencia entre tareas internas y externas de un cambio de lote, y el propósito del preajuste y de los ceros de pieza?", "Distingue tareas internas y externas, explica qué se prepara fuera de máquina y por qué.", "Conoce el orden del cambio, pero no separa tareas internas y externas.", "Hace el cambio “como se lo enseñaron”; no explica el propósito de cada paso.", "Pedir que describa su último cambio de lote e indique qué pudo prepararse antes.", "Minutos de setup por cambio", "Fundamentos de SMED aplicados a un cambio real de la celda.", null], ["SH-05", 5, "¿Cómo ejecuta el personal el cambio de lote (ceros G54-G59, mordazas, herramental) y qué tan repetible es?", "Sigue hoja de setup estandarizada, prepara en tiempo externo y logra tiempos repetibles entre turnos.", "Hace bien el cambio, pero con diferencias entre operadores o turnos y sin estándar escrito.", "Alinea a prueba y error; los tiempos varían mucho entre operadores.", "Cronometrar un cambio completo y comparar con el de otro turno.", "Minutos de setup y variación entre turnos", "Práctica de setup estandarizado con hoja visual y cronometraje.", null], ["SS-05", 5, "¿Qué disposición muestra el personal para coordinarse y mejorar el cambio de lote?", "Prepara con anticipación, coordina con el turno anterior y propone mejoras al cambio.", "Cumple el cambio asignado, sin anticipar ni proponer.", "Retrasa la preparación hasta detener la máquina o atribuye la espera a otros.", "Observar la preparación previa al cambio y el relevo entre turnos.", "Tiempo de máquina detenida por espera", "Trabajo en equipo en el relevo y preparación anticipada.", null], ["SB-06", 6, "¿Qué conocimiento muestra el personal sobre instrumentos de medición, resolución, calibración y cartas de control?", "Selecciona el instrumento según la tolerancia, conoce su calibración y explica una carta de control.", "Sabe usar los instrumentos habituales, pero no relaciona la resolución con la tolerancia ni interpreta cartas.", "Usa el instrumento disponible sin verificar vigencia de calibración ni resolución.", "Pedir que elija el instrumento para una cota y justifique; revisar la etiqueta de calibración.", "Rechazos por error de medición", "Metrología básica y lectura de cartas con instrumentos de la celda.", null], ["SH-06", 6, "¿Cómo mide y registra el personal las características críticas durante el proceso?", "Mide con la frecuencia definida, usa instrumentos calibrados y registra en formato o carta.", "Mide, pero con frecuencia irregular o sin registro.", "No mide en piso; espera la inspección posterior.", "Revisar los registros del último lote y el plan de control de la pieza.", "Scrap por lote y tiempo de detección", "Práctica de medición y registro al pie de máquina.", null], ["SS-06", 6, "¿Qué integridad se observa en el registro y el reporte de las mediciones?", "Registra el valor real, incluso fuera de tolerancia, y avisa de inmediato.", "Registra, pero espera para reportar los valores fuera de tolerancia.", "Hay indicios de registros llenados sin medir o de piezas fuera de tolerancia que no se reportan.", "Cruzar registros con una medición de verificación en una muestra de piezas.", "Discrepancias entre registro y verificación", "Valores de veracidad y reporte inmediato dentro del estándar de calidad.", null], ["SB-07", 7, "¿Cómo explica el personal las causas habituales de scrap y retrabajo de su proceso y el uso de métodos de análisis (5 porqués, Ishikawa)?", "Explica las causas principales con ejemplos y sabe aplicar un método de análisis simple.", "Identifica los defectos habituales, pero no sus causas ni un método de análisis.", "Atribuye los defectos a “mala suerte”, al material o a otras áreas sin analizarlos.", "Pedir un defecto reciente y la cadena de causas que identificó.", "Scrap y retrabajo", "Análisis de causa raíz con casos reales de la celda.", null], ["SH-07", 7, "¿Cómo reacciona el personal ante una pieza no conforme o una tendencia fuera de control?", "Detiene, contiene las piezas sospechosas, aplica el procedimiento de reacción y registra la causa probable.", "Detiene y corrige, pero sin contener el lote o sin registrar la causa.", "Corrige y continúa sin contención ni registro; el problema reaparece.", "Revisar el último reporte de no conformidad y la contención aplicada.", "Reincidencia del defecto", "Simulacro de reacción ante anomalía con registro.", null], ["SS-07", 7, "¿Cómo se comporta el equipo ante sus propios errores?", "Los reporta de forma abierta y los usa para aprender; no hay temor a reportar.", "Los reporta cuando son evidentes; hay cierta reserva.", "Los oculta o los atribuye a otros; se teme a las sanciones.", "Preguntar cómo se atiende un error reportado; observar la reacción de la supervisión.", "Errores reportados vs. descubiertos después", "Cultura de reporte sin culpa y aprendizaje compartido.", null], ["SB-08", 8, "¿Qué conoce el personal sobre el mantenimiento básico de su máquina (lubricación, limpieza de husillo y conos, filtros, fluidos) y las señales de falla?", "Explica las rutinas, su frecuencia y las señales tempranas de falla de su máquina.", "Conoce algunas rutinas, pero no su frecuencia ni las señales de falla.", "Considera que el mantenimiento corresponde solo al área de mantenimiento.", "Pedir que enumere las rutinas de inicio de turno y tres señales de falla.", "Paros no programados", "Mantenimiento autónomo básico sobre la máquina asignada.", null], ["SH-08", 8, "¿Cómo ejecuta el personal las rutinas de mantenimiento autónomo (inicio de turno, fluidos, limpieza)?", "Ejecuta la rutina con lista de verificación y registra los hallazgos.", "La ejecuta de forma irregular o sin registro.", "Solo se hace ante una falla; no hay rutina.", "Revisar la lista de verificación del último mes y observar un arranque de turno.", "Paros no programados y tiempo de limpieza", "Rutina de inicio de turno practicada y registrada.", null], ["SS-08", 8, "¿Qué sentido de propiedad muestra el personal sobre su máquina y su área?", "Reporta anomalías de forma temprana y mantiene el área en condiciones estándar.", "Mantiene el área cuando se le indica; reporta cuando hay falla.", "Considera el mantenimiento y el orden como tarea de otros.", "Observar el estado de la máquina al final del turno y los reportes tempranos.", "Anomalías reportadas antes de la falla", "Responsabilidad por la máquina asignada y reconocimiento por detección temprana.", null], ["SB-09", 9, "¿Qué conocimiento demuestra el personal de los riesgos de su puesto (partes giratorias, proyección de viruta, manejo de cargas, fluidos, bloqueo de energía) y de sus controles?", "Identifica los riesgos del puesto y explica los controles y los pasos de bloqueo de energía.", "Conoce los riesgos más comunes, pero no todos los controles o el bloqueo de energía.", "No identifica los riesgos del puesto o los minimiza.", "Preguntar los tres riesgos mayores del puesto y su control; revisar la capacitación de seguridad registrada.", "Incidentes y casi-incidentes", "Capacitación de seguridad aplicada al puesto y su registro.", null], ["SH-09", 9, "¿Qué cumplimiento se observa en el uso del equipo de protección, las protecciones de máquina y los procedimientos de seguridad?", "Cumple de forma consistente, incluso sin supervisión; las protecciones están en su lugar.", "Cumple con supervisión; hay desvíos ocasionales.", "Hay omisiones frecuentes de equipo de protección o se anulan protecciones.", "Recorrer la celda en dos momentos distintos del turno.", "Incumplimientos observados por recorrido", "Prácticas de trabajo seguro supervisadas en la celda.", null], ["SS-09", 9, "¿Qué compromiso con la seguridad y el orden (5S) muestra el personal?", "Corrige y señala condiciones inseguras de forma espontánea y cuida a sus compañeros.", "Atiende las condiciones inseguras cuando se le indica.", "Normaliza los riesgos o los minimiza (“nunca ha pasado nada”).", "Preguntar qué condición insegura reportó recientemente; revisar el estado del orden y la limpieza.", "Condiciones inseguras reportadas por el personal", "Hábitos de seguridad y 5S con liderazgo del tutor.", null], ["SB-10", 10, "¿Qué tanto conoce el personal el estándar de su puesto (SOP, hojas de proceso, criterios de aceptación) y el nivel de competencia esperado?", "Conoce el SOP y puede explicar los criterios de aceptación y el nivel de competencia esperado en su puesto.", "Conoce partes del SOP; no sabe cuál es el nivel de competencia esperado.", "No conoce el SOP o no sabe dónde consultarlo.", "Pedir que muestre el SOP de su puesto y que explique un criterio de aceptación.", "Variación entre turnos", "Perfil de puesto y niveles de competencia comunicados al personal.", null], ["SH-10", 10, "¿Cómo se transfiere el conocimiento a una persona nueva o en el cambio de turno?", "Existe plan de inducción con práctica en máquina, evaluación de desempeño y registro del avance.", "Hay acompañamiento informal con un compañero, sin evaluación ni registro.", "Se aprende solo observando o por prueba y error; el relevo depende de la memoria.", "Revisar el plan de inducción y el registro de avance de la última persona incorporada.", "Tiempo para que una persona nueva opere de forma autónoma", "Plan de inducción DUAL con práctica guiada y evaluación.", null], ["SS-10", 10, "¿Qué disposición muestran el personal experimentado para enseñar y el personal nuevo para aprender?", "El personal experto comparte y el nuevo pide retroalimentación; hay mentoría y reconocimiento.", "Comparte si se le pide; el aprendizaje depende de la iniciativa de cada quien.", "Se protege el conocimiento (“el operador héroe”) o hay desinterés por aprender.", "Observar una situación de enseñanza en el turno; preguntar a ambos perfiles.", "Dependencia de personas clave", "Formación de tutores internos y reconocimiento a quien enseña.", null]]};
+const D_TXT = DATA.d;
+const DIMS = DATA.dims, TEMAS = DATA.temas;
+const QS = DATA.qs.map(q => ({id:q[0], tema:q[1], dim:q[0].slice(0,2), t:q[2],
+  o:[[q[3],3],[q[4],2],[q[5],1],[D_TXT,null]], evid:q[6], kpi:q[7], dual:q[8], nota:q[9]}));
+const RESULT_STEP = 4;
+let currentStep = 0;
+const ans = {};
+
+function val(id){ const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ---------- construcción de pasos 1-3 ---------- */
+const host = document.getElementById('dimHost');
+DIMS.forEach((dm, di) => {
+  const div = document.createElement('div');
+  div.className = 'card step'; div.dataset.step = di + 1; div.style.display = 'none';
+  let html = `<div class="block-head"><div class="block-icon">${['◇','◈','◆'][di]}</div>
+    <div><p class="block-title">${dm[1]}</p><p class="block-sub">10 PREGUNTAS · ${dm[2].toUpperCase()}</p></div></div>
+    <p class="spin-lede" style="margin-top:0;">Evalúa el <b>puesto o grupo</b>, no personas por nombre. Elige A, B o C según lo que observas o te muestran; D si no hay información. Anota la fuente y la evidencia (puede ser “por medir”). Una declaración del personal no es un hecho verificado.</p>`;
+  QS.filter(q => q.dim === dm[0]).forEach(q => {
+    const opts = q.o.map((op, oi) => `<div class="opt" data-id="${q.id}" data-oi="${oi}" onclick="pick(this)"><span class="dot"></span><span><b>${'ABCD'[oi]})</b> ${esc(op[0])}</span></div>`).join('');
+    html += `<div class="gw-q">
+      <div class="gw-eje"><span class="gw-id">${q.id}</span>Tema ${q.tema} · ${esc(TEMAS[q.tema-1])}</div>
+      <div class="qtext"><span>${esc(q.t)}</span></div>
+      <div class="gw-opts">${opts}</div>
+      <div class="gw-meta"><b>Qué observar o pedir:</b> ${esc(q.evid)}<br><b>Indicador vinculado:</b> ${esc(q.kpi)}${q.nota ? `<br><b>Ojo:</b> ${esc(q.nota)}` : ''}</div>
+      <div class="gw-fields">
+        <div class="field"><label>Fuente de la respuesta</label>
+          <select id="src-${q.id}"><option value="">Selecciona</option><option>Observación directa</option><option>Prueba práctica</option><option>Documental</option><option>Declaración del personal</option></select></div>
+        <div class="field"><label>Evidencia registrada</label><input type="text" id="ev-${q.id}" placeholder="Qué viste, medimos o recibimos; en D, qué falta validar"></div>
+      </div></div>`;
+  });
+  html += `<div class="warn" id="warn-${di+1}">Responde las 10 preguntas y anota fuente y evidencia en cada una (en D, qué falta validar).</div>
+    <div class="nav"><button type="button" class="btn" onclick="goPrev()">← Anterior</button>
+    <button type="button" class="btn primary" onclick="goNext()">${di < 2 ? 'Siguiente →' : 'Ver resultado →'}</button></div>`;
+  div.innerHTML = html; host.appendChild(div);
+});
+function pick(el){
+  const id = el.dataset.id, oi = parseInt(el.dataset.oi);
+  document.querySelectorAll(`.opt[data-id="${id}"]`).forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+  const q = QS.find(x => x.id === id), op = q.o[oi];
+  ans[id] = {letter:'ABCD'[oi], label:op[0], score:op[1]};
+}
+
+/* ---------- navegación ---------- */
+function renderProgress(){
+  const bar = document.getElementById('progress'), label = document.getElementById('progressLabel');
+  bar.innerHTML = '';
+  for(let i=0;i<=RESULT_STEP;i++){ const s = document.createElement('div'); s.className = 'seg' + (i<currentStep?' done':(i===currentStep?' current':'')); bar.appendChild(s); }
+  const names = ['Datos', 'Saber', 'Saber hacer', 'Saber ser', 'Resultado'];
+  label.innerHTML = `<span>PASO ${currentStep+1} / ${RESULT_STEP+1}</span><span>${names[currentStep]}</span>`;
+}
+function showStep(n){
+  document.querySelectorAll('.step').forEach(el => { el.style.display = (parseInt(el.dataset.step) === n) ? 'block' : 'none'; });
+  currentStep = n; renderProgress(); window.scrollTo({top:0, behavior:'smooth'});
+  if(n === RESULT_STEP) buildResult();
+}
+function stepComplete(di){
+  return QS.filter(q => q.dim === DIMS[di][0]).every(q => ans[q.id] && val('src-'+q.id) && val('ev-'+q.id));
+}
+function goNext(){
+  if(currentStep === 0){
+    for(const id of ['consultorNombre','empresa','puestoEval']){
+      const el = document.getElementById(id);
+      if(!el.value.trim()){ el.style.borderColor = 'var(--orange)'; el.focus(); return; }
+    }
+  } else if(currentStep >= 1 && currentStep <= 3){
+    if(!stepComplete(currentStep-1)){ document.getElementById('warn-'+currentStep).classList.add('show'); return; }
+    document.getElementById('warn-'+currentStep).classList.remove('show');
+  }
+  if(currentStep < RESULT_STEP) showStep(currentStep+1);
+}
+function goPrev(){ if(currentStep > 0) showStep(currentStep-1); }
+
+/* ---------- lectura y cálculo ---------- */
+function level(p){
+  if(p === null) return {tag:'—', cls:''};
+  if(p < 40) return {tag:'Crítico', cls:'critico'};
+  if(p < 65) return {tag:'En riesgo', cls:'riesgo'};
+  if(p < 85) return {tag:'Estable', cls:'estable'};
+  return {tag:'Óptimo', cls:'optimo'};
+}
+function readRows(){
+  return QS.map(q => {
+    const a = ans[q.id] || {}, fuente = val('src-'+q.id), ev = val('ev-'+q.id);
+    const noData = (a.score === null || a.score === undefined);
+    let st;
+    if(noData) st = {k:'hip', t:'Hipótesis por validar'};
+    else if(fuente === 'Declaración del personal') st = {k:'decl', t:'Declarado, no verificado'};
+    else st = {k:'conf', t:'Hallazgo confirmado'};
+    return {q, a, fuente, ev, noData, st};
+  });
+}
+function pct(rows){
+  const sc = rows.filter(r => !r.noData);
+  return sc.length ? Math.round(sc.reduce((s, r) => s + r.a.score, 0) / (3 * sc.length) * 100) : null;
+}
+function temaPattern(sb, sh, ss){
+  const v = [sb, sh, ss].filter(x => x !== null);
+  if(v.length < 3) return {k:'hip', t:'Por validar: falta información en al menos una dimensión', a:'Completar la evidencia faltante antes de definir la formación.'};
+  if(sb === 3 && sh === 3 && ss === 3) return {k:'ref', t:'Referente interno: dominio completo', a:'Candidato a tutor o instructor interno DUAL; documentar su método.'};
+  if(sb <= 1 && sh <= 1 && ss <= 1) return {k:'int', t:'Brecha integral en las tres dimensiones', a:'Prioridad máxima: ruta DUAL completa (fundamentos, práctica guiada y refuerzo de hábitos).'};
+  if(sb - sh >= 1) return {k:'sp', t:'Sabe, pero no lo aplica', a:'Práctica guiada en máquina y revisión del estándar, los recursos y la supervisión que impiden aplicarlo.'};
+  if(sh - sb >= 1) return {k:'hs', t:'Hace sin fundamento (conocimiento tácito)', a:'Fundamentos teóricos aplicados al trabajo y documentación del método: riesgo de depender de personas clave.'};
+  if(ss <= 1 && (sb >= 2 || sh >= 2)) return {k:'ac', t:'Competencia con hábito o actitud débil', a:'Trabajar liderazgo, reconocimiento y estándar de conducta; la formación técnica por sí sola no cierra la brecha.'};
+  if(ss - Math.min(sb, sh) >= 1) return {k:'fa', t:'Actitud favorable con brecha técnica', a:'Aprovechar la disposición del equipo: formación técnica inmediata con práctica guiada.'};
+  return {k:'co', t:'Dimensiones consistentes entre sí', a:'Reforzar y estandarizar; mantener seguimiento.'};
+}
+function temaRead(rows){
+  return TEMAS.map((name, i) => {
+    const t = i + 1, get = d => rows.find(r => r.q.tema === t && r.q.dim === d);
+    const b = get('SB'), h = get('SH'), s = get('SS');
+    const sc = [b, h, s].filter(r => !r.noData);
+    const avg = sc.length ? sc.reduce((x, r) => x + r.a.score, 0) / sc.length : null;
+    const pat = temaPattern(b.noData ? null : b.a.score, h.noData ? null : h.a.score, s.noData ? null : s.a.score);
+    const worst = sc.length ? sc.slice().sort((x, y) => x.a.score - y.a.score)[0] : null;
+    return {t, name, b, h, s, avg, pat, worst};
+  });
+}
+function rutaDual(g){
+  if(g === null) return {n:'Por definir', d:'No hay datos suficientes para recomendar una ruta.'};
+  if(g < 40) return {n:'Programa DUAL integral por puesto', d:'Fundamentos, práctica guiada en máquina, evaluación de desempeño y refuerzo de hábitos, con tutores internos.'};
+  if(g < 65) return {n:'Programa DUAL focalizado', d:'Formación DUAL en los temas prioritarios y refuerzo del estándar del puesto.'};
+  if(g < 85) return {n:'Refuerzo y certificación de competencias', d:'Cierre de brechas puntuales y evaluación contra el estándar de competencia aplicable.'};
+  return {n:'Escuela interna', d:'Formación de tutores e instructores DUAL y seguimiento periódico.'};
+}
+
+/* ---------- modelo del reporte ---------- */
+function buildModel(){
+  const rows = readRows(), meta = collectMeta();
+  const dimPct = {}; DIMS.forEach(d => { dimPct[d[0]] = pct(rows.filter(r => r.q.dim === d[0])); });
+  const g = pct(rows);
+  const temas = temaRead(rows);
+  const nConf = rows.filter(r => r.st.k === 'conf').length, nDecl = rows.filter(r => r.st.k === 'decl').length, nHip = rows.filter(r => r.st.k === 'hip').length;
+  const prior = temas.filter(x => x.avg !== null).sort((a, b) => a.avg - b.avg);
+  const top = prior.slice(0, 3);
+  const refs = temas.filter(x => x.pat.k === 'ref');
+  const dv = Object.values(dimPct).filter(x => x !== null);
+  const brecha = dv.length === 3 && (Math.max.apply(null, dv) - Math.min.apply(null, dv)) >= 20;
+  const dimNames = {SB:'saber', SH:'saber hacer', SS:'saber ser'};
+  const dimOrden = DIMS.map(d => ({k:d[0], p:dimPct[d[0]]})).filter(x => x.p !== null).sort((a, b) => a.p - b.p);
+  const ruta = rutaDual(g);
+  const emp = meta.empresa || 'la empresa';
+  const pend = rows.filter(r => r.st.k !== 'conf');
+  const fmt = p => p === null ? 'sin datos' : p + '%';
+  const S = [];
+
+  S.push({h:'A. Resumen ejecutivo', items:[
+    {p:`Diagnóstico preliminar de competencias del puesto «${meta.puestoEval}» en ${emp}${meta.area ? ' (' + meta.area + ')' : ''}, a cargo de ${meta.consultorNombre || 'RECSI CNC'}${meta.fecha ? ' (' + meta.fecha + ')' : ''}. Evalúa 30 reactivos en tres dimensiones del sistema DUAL: saber, saber hacer y saber ser, con fuente y evidencia por respuesta.`},
+    {p:`Resultado: índice de competencia ${fmt(g)} (${level(g).tag}). Saber ${fmt(dimPct.SB)}, saber hacer ${fmt(dimPct.SH)}, saber ser ${fmt(dimPct.SS)}. Hallazgos: ${nConf} confirmado(s), ${nDecl} declarado(s) sin verificar y ${nHip} hipótesis por validar.`},
+    {p: dimOrden.length ? `Dimensión con menor nivel: ${dimNames[dimOrden[0].k]} (${dimOrden[0].p}%).${brecha ? ' Hay una brecha de 20 puntos o más entre dimensiones: la formación debe equilibrarlas.' : ''}` : 'Aún no hay datos suficientes para comparar las dimensiones.'},
+    {p: top.length ? `Temas de mayor prioridad: ${top.map(x => x.name).join('; ')}.` : 'Aún no hay temas con dato suficiente para priorizar.'},
+    {p: refs.length ? `Fortalezas a aprovechar: referentes internos en ${refs.map(x => x.name).join('; ')}.` : 'No se identificaron referentes internos con dominio completo en un tema.'},
+    {p:`Problema que el cliente busca resolver con la formación (textual): ${meta.problema || '(sin registrar)'}`},
+    {p:'Decisiones que facilita: qué temas formar primero, qué evidencia validar antes de invertir y qué ruta DUAL conviene.'}
+  ]});
+
+  S.push({h:'B. Enfoque', items:[
+    {p:'Desarrollo de talento técnico bajo el sistema DUAL: aprendizaje en el centro de trabajo, con práctica guiada en la máquina real y fundamentos que explican el porqué (enfoque RECSI CNC de mayor peso en la práctica, a ajustar con el cliente), indicadores definidos y evaluación del desempeño.'},
+    {p:'Las tres dimensiones se evalúan juntas porque cada brecha exige una respuesta distinta: saber sin hacer pide práctica; hacer sin saber pide fundamentos; hacer bien con hábitos débiles pide liderazgo y estándar.'}
+  ]});
+
+  S.push({h:'C. Alcance', items:[
+    {p:'Incluye:'},
+    {ul:['Evaluación de 30 reactivos (10 temas × 3 dimensiones) del puesto indicado, con fuente y evidencia.','Matriz de trazabilidad por tema y dimensión, con patrón de brecha y acción DUAL.','Priorización de temas y ruta DUAL recomendada.']},
+    {p:'Por validar:'},
+    {ul: pend.length ? pend.map(r => `${r.q.id} ${TEMAS[r.q.tema-1]}: ${r.st.t.toLowerCase()}. Información necesaria: ${r.q.evid}`) : ['Todos los reactivos cuentan con evidencia verificada.']},
+    {p:'Exclusiones:'},
+    {ul:['No evalúa a personas por nombre ni sustituye la evaluación formal contra un estándar de competencia ni una certificación.','No incluye cuantificación económica definitiva ni ahorros garantizados: los beneficios son hipótesis que dependen de datos de planta.']}
+  ]});
+
+  S.push({h:'D. Matriz de hallazgos (trazabilidad)', items:[
+    {table:{head:['Tema','Saber','Saber hacer','Saber ser','Patrón de brecha','Acción DUAL'],
+      rows: temas.map(x => [x.name,
+        x.b.noData ? 'D' : x.b.a.letter, x.h.noData ? 'D' : x.h.a.letter, x.s.noData ? 'D' : x.s.a.letter,
+        x.pat.t, x.pat.a])}},
+    {p:'Detalle por reactivo (fuente y evidencia):'},
+    {table:{head:['ID','Tema y respuesta','Fuente y evidencia','Estatus','Prioridad'],
+      rows: rows.map(r => [r.q.id, `${TEMAS[r.q.tema-1]} — ${r.a.letter ? r.a.letter + ') ' : ''}${r.a.label || '(sin respuesta)'}`, `${r.fuente || '—'}. ${r.ev || '(sin evidencia)'}`, r.st.t,
+        r.noData ? 'Por definir tras validar' : (r.a.score === 1 ? 'Alta' : r.a.score === 2 ? 'Media' : 'Baja (monitoreo)') + (r.st.k === 'conf' ? '' : ' (por validar)')])}}
+  ]});
+
+  S.push({h:'E. Priorización', items:[
+    {p:'Criterios: nivel del tema (promedio de sus tres reactivos), patrón de brecha, calidad de la evidencia y efecto en el problema declarado. Los hallazgos confirmados se atienden primero; las hipótesis se validan antes de proponer inversión.'},
+    {ul: prior.map((x, i) => `${i + 1}. ${x.name}: promedio ${x.avg.toFixed(1)}/3; ${x.pat.t.toLowerCase()}.`)},
+    {p: temas.filter(x => x.avg === null).length ? 'Temas sin dato suficiente: ' + temas.filter(x => x.avg === null).map(x => x.name).join('; ') + '.' : 'Todos los temas cuentan con al menos un dato.'},
+    {p:`Calidad de la evidencia: ${nConf} de ${rows.length} reactivos con observación directa, prueba práctica o documento.`}
+  ]});
+
+  S.push({h:'F. Propuesta de valor e intervención', items:[
+    {p:`Objetivo declarado por el cliente (textual): ${meta.objetivo || '(sin registrar)'}`},
+    {p:`Ruta DUAL sugerida según el índice: ${ruta.n}. ${ruta.d}`},
+    {p:'Intervención por tema prioritario:'},
+    {ul: top.length ? top.map(x => `${x.name} (${x.pat.t.toLowerCase()}): ${x.pat.a} Práctica base: ${x.worst ? x.worst.q.dual : 'por definir'}${x.worst && x.worst.q.nota ? ' ' + x.worst.q.nota : ''}`) : ['Validar la evidencia pendiente antes de definir la intervención.']},
+    {p: refs.length ? `Aprovechar fortalezas: formar como tutores internos a quienes dominan ${refs.map(x => x.name).join('; ')}.` : 'Identificar durante el piloto a las personas que puedan ser tutores internos.'},
+    {p:'Entregables: matriz de habilidades del puesto, perfil de competencias con niveles, plan de formación DUAL por tema, instrumentos de evaluación del desempeño y reporte de avance contra la línea base.'},
+    {p:'Por qué evaluar antes de formar: capacitar sin saber si la brecha es de conocimiento, de práctica o de hábitos gasta presupuesto en el síntoma. La matriz de brechas indica qué tipo de formación corresponde a cada tema.'},
+    {p:'Diferencia de RECSI CNC: parte de evidencia en la máquina, mide contra una línea base y da seguimiento hasta verificar el resultado; no es capacitación genérica.'}
+  ]});
+
+  S.push({h:'G. Beneficios esperados e indicadores de éxito', items:[
+    {p:'Los beneficios son hipótesis condicionadas hasta contar con la línea base del cliente; no se estiman cifras antes de medir.'},
+    {table:{head:['Tema','Beneficio potencial (hipótesis)','Indicador y línea base','Meta y método','Responsable y seguimiento'],
+      rows: top.map(x => [x.name, `Cierre de la brecha «${x.pat.t.toLowerCase()}» y mayor autonomía del puesto`,
+        `${x.worst ? x.worst.q.kpi : 'Por definir'}. Línea base: ${x.worst && x.worst.st.k === 'conf' ? 'a partir de la evidencia registrada' : 'por medir'}.`,
+        `Meta por acordar con ${emp}. Método: evaluación de desempeño antes y después.`, 'Responsable por definir en el área. Revisión a 30, 60 y 90 días.'])}}
+  ]});
+
+  S.push({h:'H. Plan de acción 30-60-90 días', items:[
+    {table:{head:['Fase','Actividades','Resultado esperado'], rows:[
+      ['0–30 días', `Validar la evidencia pendiente${pend.length ? ' (' + pend.length + ' reactivo(s))' : ''}; levantar la línea base de indicadores; definir el perfil del puesto y los niveles de competencia; elegir tutores internos.`, 'Línea base y matriz de habilidades del puesto.'],
+      ['31–60 días', `Diseñar el plan DUAL de los temas prioritarios${top.length ? ' (' + top.map(x => x.name).join('; ') + ')' : ''}; iniciar el piloto con práctica guiada en máquina.`, 'Piloto en marcha con evaluación de desempeño.'],
+      ['61–90 días', 'Medir contra la línea base; estandarizar SOP y hojas de proceso; preparar la evaluación de competencias contra el estándar aplicable, si corresponde.', 'Resultados medidos y plan de sostenimiento.']]}},
+    {p:'Fases sujetas a la validación del alcance y de los recursos.'}
+  ]});
+
+  S.push({h:'I. Próximo paso', items:[
+    {p:'Reunión técnica para revisar la matriz de brechas, validar la evidencia pendiente y acordar el piloto DUAL con alcance, calendario e inversión definidos.'},
+    {p:`Contacto: ${meta.contacto || '—'}${meta.entrevistados ? '. Entrevistados: ' + meta.entrevistados : ''}.`},
+    {p:'Este diagnóstico preliminar no es una evaluación individual, una certificación ni una auditoría, y no garantiza ahorros.'}
+  ]});
+  return {S, rows, temas, dimPct, g, ruta, top, refs, nConf, nDecl, nHip, brecha, dimOrden, meta};
+}
+
+/* ---------- render ---------- */
+function collectMeta(){
+  return {consultorNombre:val('consultorNombre'), empresa:val('empresa'), contacto:val('contacto'), area:val('area'), puestoEval:val('puestoEval'),
+    personas:val('personas'), turno:val('turno'), fecha:val('fecha'), entrevistados:val('entrevistados'), problema:val('problema'), objetivo:val('objetivo')};
+}
+function reportHTML(S){
+  return S.map(s => {
+    let h = `<h3 class="rh">${esc(s.h)}</h3>`;
+    s.items.forEach(it => {
+      if(it.p !== undefined) h += `<p class="rp">${esc(it.p)}</p>`;
+      else if(it.ul) h += `<ul class="rul">${it.ul.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      else if(it.table) h += `<div class="tbl-wrap"><table class="rt"><tr>${it.table.head.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${it.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    });
+    return h;
+  }).join('');
+}
+function reportText(S){
+  let t = '';
+  S.forEach(s => {
+    t += `\n${s.h.toUpperCase()}\n------------------------------------------------\n`;
+    s.items.forEach(it => {
+      if(it.p !== undefined) t += it.p + '\n';
+      else if(it.ul) it.ul.forEach(x => { t += '- ' + x + '\n'; });
+      else if(it.table) it.table.rows.forEach(r => { t += r.map((c, i) => it.table.head[i] + ': ' + c).join(' | ') + '\n'; });
+    });
+  });
+  return t;
+}
+function letterCell(r){
+  const L = r.noData ? 'D' : r.a.letter, c = r.noData ? '#8A93A3' : (r.a.score === 3 ? '#1D9E75' : r.a.score === 2 ? '#EF9F27' : '#D8464A');
+  return `<td style="text-align:center;"><span style="display:inline-block;min-width:26px;padding:3px 0;background:${c};color:#0A1B33;font-weight:700;font-family:var(--font-mono);">${L}</span></td>`;
+}
+function buildResult(){
+  const m = buildModel(); window.__m = m;
+  const bar = (label, p) => {
+    const l = level(p), col = l.cls === 'critico' ? 'var(--red)' : l.cls === 'riesgo' ? 'var(--orange)' : l.cls === 'estable' ? 'var(--amber)' : 'var(--teal)';
+    return `<div class="scorebar-row"><div class="scorebar-label">${label}</div><div class="scorebar-track"><div class="scorebar-fill" style="width:${p === null ? 0 : p}%;background:${col};"></div></div><div class="scorebar-pct">${p === null ? '—' : p + '%'}</div><span class="tag ${l.cls}">${l.tag}</span></div>`;
+  };
+  let html = `<div style="margin-bottom:14px;">${bar('Saber (cognitiva)', m.dimPct.SB)}${bar('Saber hacer (desempeño)', m.dimPct.SH)}${bar('Saber ser (actitudinal)', m.dimPct.SS)}${bar('ÍNDICE DE COMPETENCIA', m.g)}</div>`;
+  html += `<div class="package-box"><b>Ruta DUAL sugerida: ${esc(m.ruta.n)}</b><br>${esc(m.ruta.d)}<br><br>Hallazgos: ${m.nConf} confirmado(s) · ${m.nDecl} declarado(s) sin verificar · ${m.nHip} hipótesis por validar</div>`;
+  html += `<div class="plan-section"><h3>Mapa de trazabilidad: 10 temas × 3 dimensiones</h3><div class="tbl-wrap"><table class="rt"><tr><th>Tema</th><th>Saber</th><th>Saber hacer</th><th>Saber ser</th><th>Patrón de brecha</th></tr>` +
+    m.temas.map(x => `<tr><td>${x.t}. ${esc(x.name)}</td>${letterCell(x.b)}${letterCell(x.h)}${letterCell(x.s)}<td>${esc(x.pat.t)}</td></tr>`).join('') + `</table></div></div>`;
+  html += `<div class="plan-section"><h3>Reporte ejecutivo</h3>${reportHTML(m.S)}</div>`;
+  document.getElementById('resultBody').innerHTML = html;
+  const resumen = buildSummary();
+  const wa = document.getElementById('waLink'); if(wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(resumen);
+  const ml = document.getElementById('mailLink'); if(ml) ml.href = 'mailto:' + DEST_EMAIL + '?subject=' + encodeURIComponent('Diagnóstico de competencias DUAL — ' + (m.meta.empresa || 'Sin empresa')) + '&body=' + encodeURIComponent(resumen);
+}
+function buildSummary(){
+  const m = window.__m, me = m.meta, f = p => p === null ? 'sin datos' : p + '%';
+  let s = `DIAGNÓSTICO DE COMPETENCIAS DUAL — RECSI CNC\nEmpresa: ${me.empresa}\nPuesto evaluado: ${me.puestoEval}\nConsultor: ${me.consultorNombre}\n\n`;
+  s += `Índice de competencia: ${f(m.g)}\nSaber: ${f(m.dimPct.SB)} · Saber hacer: ${f(m.dimPct.SH)} · Saber ser: ${f(m.dimPct.SS)}\n`;
+  s += `Ruta DUAL sugerida: ${m.ruta.n}\n`;
+  if(m.top.length) s += `Temas prioritarios: ${m.top.map(x => x.name).join('; ')}\n`;
+  s += `Hallazgos: ${m.nConf} confirmados, ${m.nDecl} declarados sin verificar, ${m.nHip} por validar.\n\n[Pega aquí el reporte completo copiado desde el diagnóstico]`;
+  return s;
+}
+function buildFull(){
+  const m = window.__m, me = m.meta;
+  let b = `DIAGNÓSTICO DE COMPETENCIAS DUAL — RECSI CNC\n================================================\nConsultor: ${me.consultorNombre}\nFecha: ${me.fecha || '—'}\nEmpresa: ${me.empresa}\nÁrea: ${me.area || '—'}\nPuesto evaluado: ${me.puestoEval}\nPersonas en el puesto: ${me.personas || '—'}\nTurno: ${me.turno || '—'}\nContacto: ${me.contacto || '—'}\nEntrevistados (función): ${me.entrevistados || '—'}\n================================================\n`;
+  b += reportText(m.S);
+  b += `\n================================================\nRESPUESTAS (30)\n================================================\n`;
+  m.rows.forEach(r => { b += `${r.q.id} · ${TEMAS[r.q.tema-1]}\n  ${r.q.t}\n  → ${r.a.letter ? r.a.letter + ') ' : ''}${r.a.label || '(sin respuesta)'}\n  Fuente: ${r.fuente || '—'} | Evidencia: ${r.ev || '—'} | ${r.st.t}\n`; });
+  return b;
+}
+
+/* ---------- compartir ---------- */
+function showNote(text, ok){ const msg = document.getElementById('copyMsg'); if(!msg) return; msg.textContent = text; msg.style.color = ok ? 'var(--teal)' : 'var(--amber)'; msg.style.display = 'block'; if(ok) setTimeout(() => { msg.style.display = 'none'; }, 5000); }
+function copyText(text, okText){
+  const fb = document.getElementById('copyFallback');
+  function ok(){ if(fb) fb.style.display = 'none'; showNote(okText, true); }
+  function fail(){ if(fb){ fb.value = text; fb.style.display = 'block'; fb.focus(); fb.select(); } showNote('No se pudo copiar automáticamente. El texto quedó seleccionado abajo: cópialo manualmente.', false); }
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok).catch(fail); } else fail(); }catch(e){ fail(); }
+}
+function copyDiagnosticText(){ copyText(buildFull(), 'Reporte copiado. Pégalo en tu correo o en WhatsApp.'); }
+function copyMailAddress(){ copyText(DEST_EMAIL, 'Correo copiado: ' + DEST_EMAIL); }
+function showMailHint(){ const msg = document.getElementById('mailMsg'); if(msg){ msg.style.display = 'block'; setTimeout(() => { msg.style.display = 'none'; }, 9000); } }
+
+showStep(0);
+
+</script>
+</body>
+</html>
