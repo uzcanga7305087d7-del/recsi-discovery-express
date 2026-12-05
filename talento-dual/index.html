@@ -176,6 +176,26 @@
   .rt{border-collapse:collapse;width:100%;min-width:560px;font-size:12px;line-height:1.4;}
   .rt th{background:var(--navy-3);color:var(--amber);font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:7px 8px;border:1px solid var(--line-strong);}
   .rt td{padding:7px 8px;border:1px solid var(--line);vertical-align:top;color:rgba(243,241,234,0.88);}
+
+  /* ===== PDF compartible (html2pdf): mismo estilo que la impresión, sin depender de @media print ===== */
+  .pdf-doc{width:760px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;padding:0 6px;}
+  .pdf-doc .p-eyebrow{font-family:'Courier New',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0C2340;margin-bottom:4px;}
+  .pdf-doc h1{font-size:20px;color:#0C2340;margin:0 0 14px;border-bottom:2px solid #1D9E75;padding-bottom:8px;}
+  .pdf-doc h2{font-size:15px;color:#0C2340;margin:18px 0 6px;border-left:3px solid #D85A30;padding-left:8px;}
+  .pdf-doc h3{font-size:12.5px;color:#0C2340;margin:12px 0 4px;}
+  .pdf-doc p{margin:4px 0;}
+  .pdf-doc table.p-meta{width:100%;border-collapse:collapse;margin-bottom:6px;}
+  .pdf-doc table.p-meta td{padding:3px 6px;font-size:11.5px;border:none;}
+  .pdf-doc table.p-table{width:100%;border-collapse:collapse;margin:6px 0 4px;}
+  .pdf-doc table.p-table th{background:#0C2340;color:#fff;text-align:left;padding:5px 8px;font-size:10.5px;}
+  .pdf-doc table.p-table td{padding:5px 8px;font-size:10.5px;border-bottom:1px solid #ddd;vertical-align:top;}
+  .pdf-doc ol,.pdf-doc ul{margin:4px 0;padding-left:20px;}
+  .pdf-doc li{margin-bottom:4px;}
+  .pdf-doc ol.p-checklist{padding-left:18px;}
+  .pdf-doc ol.p-checklist li{margin-bottom:8px;font-size:11px;}
+  .pdf-doc .p-answer{color:#1D9E75;font-weight:bold;}
+  .pdf-doc .p-footer{margin-top:20px;padding-top:8px;border-top:1px solid #ccc;font-size:10px;color:#666;}
+  .pdf-doc .tbl-wrap{overflow:visible;}
 </style>
 <div class="wrap">
   <div class="head">
@@ -219,9 +239,11 @@
       <div class="block-head"><div class="block-icon">✓</div><div><p class="block-title">Resultado y reporte ejecutivo</p><p class="block-sub">GENERADO A PARTIR DE TUS RESPUESTAS</p></div></div>
       <div id="resultBody"></div>
       <div class="pdf-callout">
-        <div><b>Comparte este diagnóstico →</b> envía el resumen por WhatsApp o correo y copia el reporte completo para pegarlo en el mensaje. Correo de RECSI CNC: <b>direccion.recsicnc@gmail.com</b></div>
+        <div><b>Comparte este diagnóstico →</b> genera el PDF y envíalo por WhatsApp: en el celular se abre el menú de compartir. También puedes copiar el reporte o enviar el resumen. Correo de RECSI CNC: <b>direccion.recsicnc@gmail.com</b></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn primary" onclick="copyDiagnosticText()">Copiar reporte completo →</button>
+          <button type="button" class="btn primary" onclick="sharePdf()">Compartir PDF por WhatsApp →</button>
+        <button type="button" class="btn" onclick="downloadPdfFile()">Descargar PDF</button>
+        <button type="button" class="btn" onclick="copyDiagnosticText()">Copiar reporte completo</button>
           <a class="btn orange" id="waLink" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp →</a>
           <a class="btn" id="mailLink" href="mailto:direccion.recsicnc@gmail.com" onclick="showMailHint()">Abrir correo →</a>
         </div>
@@ -234,6 +256,7 @@
   </form>
   <div class="footer-note">RECSI CNC — Red Especializada y Certificada en Servicios de Ingeniería CNC · Diagnóstico preliminar: no es una evaluación individual ni una certificación, y no garantiza ahorros.</div>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 const DEST_EMAIL = "direccion.recsicnc@gmail.com";
 const DATA = {"d": "No hay información suficiente o requiere validación adicional.", "dims": [["SB", "Dimensión cognitiva · SABER", "Conocimientos técnicos y fundamentos que sostienen el desempeño."], ["SH", "Dimensión de desempeño · SABER HACER", "Lo que la persona ejecuta en la máquina, comprobable con evidencia."], ["SS", "Dimensión actitudinal y despliegue · SABER SER", "Actitudes, hábitos y valores que sostienen la competencia en el turno."]], "temas": ["Planos y especificaciones", "Física de corte y parámetros", "Herramientas de corte y portaherramientas", "Programación y operación CNC", "Setup y cambio de lote", "Metrología y control en piso", "Calidad y reacción a anomalías", "Mantenimiento autónomo", "Seguridad y orden", "Estandarización y transferencia del conocimiento"], "qs": [["SB-01", 1, "¿Cómo demuestra el personal que interpreta el plano y las especificaciones críticas (GD&T, acabados, tolerancias) de la pieza que maquina?", "Explica con sus palabras las características críticas, su tolerancia y cómo se verifican, en piezas reales del turno.", "Identifica cotas y tolerancias básicas, pero tiene dudas en GD&T, acabados o características críticas.", "Depende de que el supervisor o el inspector le diga qué medir; no explica las características críticas.", "Pedir que explique dos características críticas de una pieza en proceso.", "Rechazos por cota fuera de tolerancia", "Lectura de planos y GD&T sobre pieza real, junto a la máquina.", null], ["SH-01", 1, "¿Qué evidencia hay de que el personal verifica el plano, la revisión vigente y la hoja de proceso antes de iniciar la pieza?", "Lo hace en cada lote y deja registro (revisión vigente, hoja de proceso, firma o liberación).", "Lo hace en parte de los lotes o sin dejar registro.", "Inicia con lo que recuerda o con la última pieza; no verifica la revisión.", "Comparar el plano en máquina con la revisión del sistema; revisar registros de liberación.", "Retrabajo por revisión incorrecta", "Rutina de verificación de documentos al arranque, con práctica supervisada.", null], ["SS-01", 1, "¿Qué hábito muestra el personal cuando tiene una duda sobre una especificación?", "Detiene el trabajo, consulta la fuente (plano, ingeniería, calidad) y registra la aclaración.", "Pregunta a un compañero y sigue, sin confirmar con la fuente.", "Decide por criterio propio o continúa para no detener la producción.", "Preguntar qué hizo la última vez que dudó; revisar bitácora de consultas.", "Piezas hechas con interpretación errónea", "Protocolo de consulta y reconocimiento al que detiene a tiempo.", null], ["SB-02", 2, "¿Cómo explica el personal el efecto de la velocidad de corte, el avance por diente y la profundidad en la vida de la herramienta y el acabado del material que más maquina?", "Explica la relación de Vc, fz, ap y ae con desgaste, temperatura y acabado, y sabe qué ajustar ante un síntoma.", "Conoce los valores habituales del trabajo, pero no explica el porqué de los ajustes.", "Solo repite los parámetros que ya funcionan; no sabe qué ajustar ante desgaste o vibración.", "Pedir que explique por qué se usan los parámetros actuales y qué cambiaría ante vibración.", "Vida de herramienta y costo de herramienta por pieza", "Fundamentos de física de corte aplicados en el material real (teoría breve + práctica).", null], ["SH-02", 2, "¿Cómo ajusta el personal los parámetros de corte ante desgaste anormal, vibración o mal acabado?", "Diagnostica la causa, ajusta una variable a la vez, valida en pieza y documenta el cambio autorizado.", "Ajusta por experiencia, sin diagnosticar o sin documentar el cambio.", "Cambia varios parámetros a la vez o baja el avance sin criterio; el cambio no se registra.", "Revisar bitácora de ajustes y observar una intervención por síntoma.", "Tiempo de ciclo real y piezas rechazadas", "Práctica guiada de diagnóstico y ajuste con autorización.", "Todo cambio de parámetros o de proceso en piezas aeroespaciales puede requerir re-calificación (FAI): validar antes de implementarlo."], ["SS-02", 2, "¿Qué actitud muestra el personal hacia validar o mejorar parámetros ya establecidos?", "Propone y prueba mejoras con autorización, y registra los resultados.", "Acepta cambios si se los indican, pero no los propone.", "Se resiste a cambiarlos (“así siempre ha funcionado”) o los modifica sin avisar.", "Preguntar qué mejora propuso en el último trimestre y cómo se autorizó.", "Mejoras propuestas y validadas", "Método de mejora con autorización y registro de resultados.", "Todo cambio de parámetros o de proceso en piezas aeroespaciales puede requerir re-calificación (FAI): validar antes de implementarlo."], ["SB-03", 3, "¿Qué tan bien identifica el personal los modos de desgaste de la herramienta (flanco, entalla, craterización, filo recrecido) y su causa?", "Reconoce los modos de desgaste y los relaciona con su causa y con el ajuste que corresponde.", "Distingue herramienta nueva de desgastada, pero no identifica el modo ni la causa.", "Cambia la herramienta por calendario, ruido o rotura; no interpreta el desgaste.", "Mostrar tres insertos usados y pedir el modo de desgaste y la causa probable.", "Roturas de inserto y costo de herramienta", "Taller de lectura de desgaste con insertos reales del propio proceso.", null], ["SH-03", 3, "¿Cómo gestiona el personal el montaje, el preajuste y el control de vida de la herramienta?", "Preajusta, monta con torque definido y registra vida o piezas por filo; compensa con criterio.", "Monta y compensa correctamente, pero sin registro de vida o sin torque definido.", "Monta a pulso y corrige por prueba y error en la máquina; no hay control de vida.", "Observar un montaje completo; revisar registros de vida y torquímetro.", "Cambios de herramienta no planeados", "Práctica de montaje, preajuste y registro de vida con tutor.", null], ["SS-03", 3, "¿Qué cuidado y responsabilidad muestra el personal con herramientas y portaherramientas?", "Las limpia, guarda y reporta daños y consumos sin que se lo pidan.", "Las cuida cuando hay supervisión; el reporte de daños es irregular.", "Las deja sin limpiar o extraviadas; los daños se ocultan o se descubren después.", "Revisar el estado del área de herramental y el historial de reportes de daño.", "Consumo y pérdida de herramienta", "Hábitos de cuidado de herramental dentro del estándar de la celda.", null], ["SB-04", 4, "¿Cómo demuestra el personal que entiende el programa CNC (códigos G/M, compensaciones, ceros de pieza) y lo que hará la máquina antes de ejecutarlo?", "Lee el programa, explica trayectorias, compensaciones y puntos de riesgo, y los verifica antes de correr.", "Reconoce lo básico, pero depende del programador para interpretar cambios o compensaciones.", "Ejecuta el programa sin poder explicar lo que hace; evita revisarlo o modificarlo.", "Pedir que explique un tramo del programa en pantalla.", "Colisiones y golpes de máquina", "Lectura de programa y simulación guiada, junto al control CNC.", null], ["SH-04", 4, "¿Cómo valida el personal el primer ciclo de un programa nuevo o modificado (simulación, override reducido, bloque a bloque)?", "Sigue un procedimiento: simulación o ensayo en vacío, override controlado y primera pieza liberada.", "Valida de forma parcial o depende de quien conoce mejor la máquina.", "Corre directo a producción o por prueba y error; hay antecedentes de colisión o golpes.", "Observar un primer ciclo; revisar el procedimiento de liberación de programas.", "Colisiones y tiempo de arranque de lote", "Procedimiento de primer ciclo practicado en máquina con tutor.", "Todo cambio de parámetros o de proceso en piezas aeroespaciales puede requerir re-calificación (FAI): validar antes de implementarlo."], ["SS-04", 4, "¿Qué actitud muestra el personal ante riesgos de colisión o dudas del programa?", "Detiene la máquina, reporta y espera validación antes de continuar.", "Reporta tarde o solo si el problema ya ocurrió.", "Prefiere continuar o corregir sin avisar para no perder tiempo.", "Preguntar por la última vez que detuvo la máquina por una duda del programa.", "Incidentes de colisión reportados a tiempo", "Cultura de detener y reportar, con reconocimiento visible.", null], ["SB-05", 5, "¿Cómo explica el personal la diferencia entre tareas internas y externas de un cambio de lote, y el propósito del preajuste y de los ceros de pieza?", "Distingue tareas internas y externas, explica qué se prepara fuera de máquina y por qué.", "Conoce el orden del cambio, pero no separa tareas internas y externas.", "Hace el cambio “como se lo enseñaron”; no explica el propósito de cada paso.", "Pedir que describa su último cambio de lote e indique qué pudo prepararse antes.", "Minutos de setup por cambio", "Fundamentos de SMED aplicados a un cambio real de la celda.", null], ["SH-05", 5, "¿Cómo ejecuta el personal el cambio de lote (ceros G54-G59, mordazas, herramental) y qué tan repetible es?", "Sigue hoja de setup estandarizada, prepara en tiempo externo y logra tiempos repetibles entre turnos.", "Hace bien el cambio, pero con diferencias entre operadores o turnos y sin estándar escrito.", "Alinea a prueba y error; los tiempos varían mucho entre operadores.", "Cronometrar un cambio completo y comparar con el de otro turno.", "Minutos de setup y variación entre turnos", "Práctica de setup estandarizado con hoja visual y cronometraje.", null], ["SS-05", 5, "¿Qué disposición muestra el personal para coordinarse y mejorar el cambio de lote?", "Prepara con anticipación, coordina con el turno anterior y propone mejoras al cambio.", "Cumple el cambio asignado, sin anticipar ni proponer.", "Retrasa la preparación hasta detener la máquina o atribuye la espera a otros.", "Observar la preparación previa al cambio y el relevo entre turnos.", "Tiempo de máquina detenida por espera", "Trabajo en equipo en el relevo y preparación anticipada.", null], ["SB-06", 6, "¿Qué conocimiento muestra el personal sobre instrumentos de medición, resolución, calibración y cartas de control?", "Selecciona el instrumento según la tolerancia, conoce su calibración y explica una carta de control.", "Sabe usar los instrumentos habituales, pero no relaciona la resolución con la tolerancia ni interpreta cartas.", "Usa el instrumento disponible sin verificar vigencia de calibración ni resolución.", "Pedir que elija el instrumento para una cota y justifique; revisar la etiqueta de calibración.", "Rechazos por error de medición", "Metrología básica y lectura de cartas con instrumentos de la celda.", null], ["SH-06", 6, "¿Cómo mide y registra el personal las características críticas durante el proceso?", "Mide con la frecuencia definida, usa instrumentos calibrados y registra en formato o carta.", "Mide, pero con frecuencia irregular o sin registro.", "No mide en piso; espera la inspección posterior.", "Revisar los registros del último lote y el plan de control de la pieza.", "Scrap por lote y tiempo de detección", "Práctica de medición y registro al pie de máquina.", null], ["SS-06", 6, "¿Qué integridad se observa en el registro y el reporte de las mediciones?", "Registra el valor real, incluso fuera de tolerancia, y avisa de inmediato.", "Registra, pero espera para reportar los valores fuera de tolerancia.", "Hay indicios de registros llenados sin medir o de piezas fuera de tolerancia que no se reportan.", "Cruzar registros con una medición de verificación en una muestra de piezas.", "Discrepancias entre registro y verificación", "Valores de veracidad y reporte inmediato dentro del estándar de calidad.", null], ["SB-07", 7, "¿Cómo explica el personal las causas habituales de scrap y retrabajo de su proceso y el uso de métodos de análisis (5 porqués, Ishikawa)?", "Explica las causas principales con ejemplos y sabe aplicar un método de análisis simple.", "Identifica los defectos habituales, pero no sus causas ni un método de análisis.", "Atribuye los defectos a “mala suerte”, al material o a otras áreas sin analizarlos.", "Pedir un defecto reciente y la cadena de causas que identificó.", "Scrap y retrabajo", "Análisis de causa raíz con casos reales de la celda.", null], ["SH-07", 7, "¿Cómo reacciona el personal ante una pieza no conforme o una tendencia fuera de control?", "Detiene, contiene las piezas sospechosas, aplica el procedimiento de reacción y registra la causa probable.", "Detiene y corrige, pero sin contener el lote o sin registrar la causa.", "Corrige y continúa sin contención ni registro; el problema reaparece.", "Revisar el último reporte de no conformidad y la contención aplicada.", "Reincidencia del defecto", "Simulacro de reacción ante anomalía con registro.", null], ["SS-07", 7, "¿Cómo se comporta el equipo ante sus propios errores?", "Los reporta de forma abierta y los usa para aprender; no hay temor a reportar.", "Los reporta cuando son evidentes; hay cierta reserva.", "Los oculta o los atribuye a otros; se teme a las sanciones.", "Preguntar cómo se atiende un error reportado; observar la reacción de la supervisión.", "Errores reportados vs. descubiertos después", "Cultura de reporte sin culpa y aprendizaje compartido.", null], ["SB-08", 8, "¿Qué conoce el personal sobre el mantenimiento básico de su máquina (lubricación, limpieza de husillo y conos, filtros, fluidos) y las señales de falla?", "Explica las rutinas, su frecuencia y las señales tempranas de falla de su máquina.", "Conoce algunas rutinas, pero no su frecuencia ni las señales de falla.", "Considera que el mantenimiento corresponde solo al área de mantenimiento.", "Pedir que enumere las rutinas de inicio de turno y tres señales de falla.", "Paros no programados", "Mantenimiento autónomo básico sobre la máquina asignada.", null], ["SH-08", 8, "¿Cómo ejecuta el personal las rutinas de mantenimiento autónomo (inicio de turno, fluidos, limpieza)?", "Ejecuta la rutina con lista de verificación y registra los hallazgos.", "La ejecuta de forma irregular o sin registro.", "Solo se hace ante una falla; no hay rutina.", "Revisar la lista de verificación del último mes y observar un arranque de turno.", "Paros no programados y tiempo de limpieza", "Rutina de inicio de turno practicada y registrada.", null], ["SS-08", 8, "¿Qué sentido de propiedad muestra el personal sobre su máquina y su área?", "Reporta anomalías de forma temprana y mantiene el área en condiciones estándar.", "Mantiene el área cuando se le indica; reporta cuando hay falla.", "Considera el mantenimiento y el orden como tarea de otros.", "Observar el estado de la máquina al final del turno y los reportes tempranos.", "Anomalías reportadas antes de la falla", "Responsabilidad por la máquina asignada y reconocimiento por detección temprana.", null], ["SB-09", 9, "¿Qué conocimiento demuestra el personal de los riesgos de su puesto (partes giratorias, proyección de viruta, manejo de cargas, fluidos, bloqueo de energía) y de sus controles?", "Identifica los riesgos del puesto y explica los controles y los pasos de bloqueo de energía.", "Conoce los riesgos más comunes, pero no todos los controles o el bloqueo de energía.", "No identifica los riesgos del puesto o los minimiza.", "Preguntar los tres riesgos mayores del puesto y su control; revisar la capacitación de seguridad registrada.", "Incidentes y casi-incidentes", "Capacitación de seguridad aplicada al puesto y su registro.", null], ["SH-09", 9, "¿Qué cumplimiento se observa en el uso del equipo de protección, las protecciones de máquina y los procedimientos de seguridad?", "Cumple de forma consistente, incluso sin supervisión; las protecciones están en su lugar.", "Cumple con supervisión; hay desvíos ocasionales.", "Hay omisiones frecuentes de equipo de protección o se anulan protecciones.", "Recorrer la celda en dos momentos distintos del turno.", "Incumplimientos observados por recorrido", "Prácticas de trabajo seguro supervisadas en la celda.", null], ["SS-09", 9, "¿Qué compromiso con la seguridad y el orden (5S) muestra el personal?", "Corrige y señala condiciones inseguras de forma espontánea y cuida a sus compañeros.", "Atiende las condiciones inseguras cuando se le indica.", "Normaliza los riesgos o los minimiza (“nunca ha pasado nada”).", "Preguntar qué condición insegura reportó recientemente; revisar el estado del orden y la limpieza.", "Condiciones inseguras reportadas por el personal", "Hábitos de seguridad y 5S con liderazgo del tutor.", null], ["SB-10", 10, "¿Qué tanto conoce el personal el estándar de su puesto (SOP, hojas de proceso, criterios de aceptación) y el nivel de competencia esperado?", "Conoce el SOP y puede explicar los criterios de aceptación y el nivel de competencia esperado en su puesto.", "Conoce partes del SOP; no sabe cuál es el nivel de competencia esperado.", "No conoce el SOP o no sabe dónde consultarlo.", "Pedir que muestre el SOP de su puesto y que explique un criterio de aceptación.", "Variación entre turnos", "Perfil de puesto y niveles de competencia comunicados al personal.", null], ["SH-10", 10, "¿Cómo se transfiere el conocimiento a una persona nueva o en el cambio de turno?", "Existe plan de inducción con práctica en máquina, evaluación de desempeño y registro del avance.", "Hay acompañamiento informal con un compañero, sin evaluación ni registro.", "Se aprende solo observando o por prueba y error; el relevo depende de la memoria.", "Revisar el plan de inducción y el registro de avance de la última persona incorporada.", "Tiempo para que una persona nueva opere de forma autónoma", "Plan de inducción DUAL con práctica guiada y evaluación.", null], ["SS-10", 10, "¿Qué disposición muestran el personal experimentado para enseñar y el personal nuevo para aprender?", "El personal experto comparte y el nuevo pide retroalimentación; hay mentoría y reconocimiento.", "Comparte si se le pide; el aprendizaje depende de la iniciativa de cada quien.", "Se protege el conocimiento (“el operador héroe”) o hay desinterés por aprender.", "Observar una situación de enseñanza en el turno; preguntar a ambos perfiles.", "Dependencia de personas clave", "Formación de tutores internos y reconocimiento a quien enseña.", null]]};
@@ -542,6 +565,83 @@ function showMailHint(){ const msg = document.getElementById('mailMsg'); if(msg)
 
 showStep(0);
 
+
+function buildPrintHTML(){
+  const m = window.__m, me = m.meta;
+  const rep = m.S.map(s => {
+    let h = `<h2>${esc(s.h)}</h2>`;
+    s.items.forEach(it => {
+      if(it.p !== undefined) h += `<p>${esc(it.p)}</p>`;
+      else if(it.ul) h += `<ul>${it.ul.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      else if(it.table) h += `<table class="p-table"><tr>${it.table.head.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${it.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+    });
+    return h;
+  }).join('');
+  let html = `<div class="p-eyebrow">RECSI CNC — Red Especializada y Certificada en Servicios de Ingeniería CNC</div>
+    <h1>Diagnóstico de competencias del personal técnico (DUAL)</h1>
+    <table class="p-meta">
+      <tr><td><b>Empresa</b></td><td>${esc(me.empresa)}</td><td><b>Fecha</b></td><td>${esc(me.fecha || '—')}</td></tr>
+      <tr><td><b>Puesto evaluado</b></td><td>${esc(me.puestoEval)}</td><td><b>Consultor</b></td><td>${esc(me.consultorNombre)}</td></tr>
+      <tr><td><b>Área</b></td><td>${esc(me.area || '—')}</td><td><b>Contacto</b></td><td>${esc(me.contacto || '—')}</td></tr>
+    </table>
+    ${rep}
+    <h2>Respuestas (30)</h2><ol class="p-checklist">`;
+  m.rows.forEach(r => {
+    html += `<li><b>${r.q.id} · ${esc(TEMAS[r.q.tema-1])}.</b> ${esc(r.q.t)}<br><span class="p-answer">→ ${r.a.letter ? r.a.letter + ') ' : ''}${esc(r.a.label || '(sin respuesta)')}</span><br><span style="color:#555;font-size:10px;">Fuente: ${esc(r.fuente || '—')} · Evidencia: ${esc(r.ev || '—')} · ${esc(r.st.t)}</span></li>`;
+  });
+  html += `</ol><div class="p-footer">RECSI CNC · direccion.recsicnc@gmail.com · Consultor certificado: ${esc(me.consultorNombre)}. Diagnóstico preliminar; no es una evaluación individual ni una certificación.</div>`;
+  return html;
+}
+
+/* ============ PDF COMPARTIBLE POR WHATSAPP (html2pdf + menú de compartir del celular) ============ */
+function pdfFileName(){
+  const m = collectMeta();
+  const e = (m.empresa || 'diagnostico').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return 'Diagnostico-RECSI-CNC-' + e + '.pdf';
+}
+function makePdfBlob(){
+  return new Promise(function(resolve, reject){
+    if(typeof html2pdf === 'undefined'){ reject(new Error('html2pdf no cargó')); return; }
+    const el = document.createElement('div');
+    el.className = 'pdf-doc';
+    el.innerHTML = buildPrintHTML();
+    html2pdf().set({
+      margin: [10, 10, 12, 10], filename: pdfFileName(),
+      image: {type: 'jpeg', quality: 0.95},
+      html2canvas: {scale: 1.6, useCORS: true, backgroundColor: '#ffffff'},
+      jsPDF: {unit: 'mm', format: 'letter', orientation: 'portrait'},
+      pagebreak: {mode: ['css', 'legacy'], avoid: ['li', 'tr', 'h2', 'h3']}
+    }).from(el).outputPdf('blob').then(resolve).catch(reject);
+  });
+}
+function savePdf(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
+async function sharePdf(){
+  showNote('Generando el PDF, espera unos segundos…', true);
+  try{
+    const blob = await makePdfBlob(), name = pdfFileName();
+    const file = new File([blob], name, {type: 'application/pdf'});
+    if(navigator.canShare && navigator.canShare({files: [file]})){
+      await navigator.share({files: [file], title: 'Diagnóstico RECSI CNC', text: 'Diagnóstico Discovery Express — RECSI CNC'});
+      showNote('PDF listo. Elige WhatsApp en el menú para enviarlo.', true);
+    } else {
+      savePdf(blob, name);
+      showNote('El PDF se descargó en este equipo. Adjúntalo en WhatsApp (web o app) o en el correo.', false);
+    }
+  }catch(e){
+    if(e && e.name === 'AbortError') return;
+    showNote('No se pudo generar el PDF. Usa "Copiar reporte completo" y pégalo en WhatsApp.', false);
+  }
+}
+async function downloadPdfFile(){
+  showNote('Generando el PDF, espera unos segundos…', true);
+  try{ savePdf(await makePdfBlob(), pdfFileName()); showNote('PDF descargado.', true); }
+  catch(e){ showNote('No se pudo generar el PDF. Usa "Copiar reporte completo".', false); }
+}
 </script>
 </body>
 </html>

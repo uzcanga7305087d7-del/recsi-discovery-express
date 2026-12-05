@@ -194,6 +194,26 @@
     #printArea h3{page-break-after:avoid;}
     #printArea li{page-break-inside:avoid;}
   }
+
+  /* ===== PDF compartible (html2pdf): mismo estilo que la impresión, sin depender de @media print ===== */
+  .pdf-doc{width:760px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;padding:0 6px;}
+  .pdf-doc .p-eyebrow{font-family:'Courier New',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0C2340;margin-bottom:4px;}
+  .pdf-doc h1{font-size:20px;color:#0C2340;margin:0 0 14px;border-bottom:2px solid #1D9E75;padding-bottom:8px;}
+  .pdf-doc h2{font-size:15px;color:#0C2340;margin:18px 0 6px;border-left:3px solid #D85A30;padding-left:8px;}
+  .pdf-doc h3{font-size:12.5px;color:#0C2340;margin:12px 0 4px;}
+  .pdf-doc p{margin:4px 0;}
+  .pdf-doc table.p-meta{width:100%;border-collapse:collapse;margin-bottom:6px;}
+  .pdf-doc table.p-meta td{padding:3px 6px;font-size:11.5px;border:none;}
+  .pdf-doc table.p-table{width:100%;border-collapse:collapse;margin:6px 0 4px;}
+  .pdf-doc table.p-table th{background:#0C2340;color:#fff;text-align:left;padding:5px 8px;font-size:10.5px;}
+  .pdf-doc table.p-table td{padding:5px 8px;font-size:10.5px;border-bottom:1px solid #ddd;vertical-align:top;}
+  .pdf-doc ol,.pdf-doc ul{margin:4px 0;padding-left:20px;}
+  .pdf-doc li{margin-bottom:4px;}
+  .pdf-doc ol.p-checklist{padding-left:18px;}
+  .pdf-doc ol.p-checklist li{margin-bottom:8px;font-size:11px;}
+  .pdf-doc .p-answer{color:#1D9E75;font-weight:bold;}
+  .pdf-doc .p-footer{margin-top:20px;padding-top:8px;border-top:1px solid #ccc;font-size:10px;color:#666;}
+  .pdf-doc .tbl-wrap{overflow:visible;}
 </style>
 <div class="wrap">
 
@@ -281,6 +301,7 @@
   <div class="footer-note">RECSI CNC — Red Especializada y Certificada en Servicios de Ingeniería CNC · El diagnóstico y el plan de acción se envían a direccion.recsicnc@gmail.com</div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 /* ============ DESTINO DEL DIAGNÓSTICO ============ */
 const DEST_EMAIL = "direccion.recsicnc@gmail.com";
@@ -910,10 +931,12 @@ resultHost.innerHTML = `
     <div id="resultBody"></div>
     <div class="pdf-callout" id="pdfCallout">
       <div>
-        <b>Comparte este diagnóstico →</b> envía el resumen por WhatsApp o correo y copia el reporte completo para pegarlo en el mensaje. Correo de RECSI CNC: <b>direccion.recsicnc@gmail.com</b>
+        <b>Comparte este diagnóstico →</b> genera el PDF y envíalo por WhatsApp: en el celular se abre el menú de compartir. También puedes copiar el reporte o enviar el resumen. Correo de RECSI CNC: <b>direccion.recsicnc@gmail.com</b>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn primary" onclick="copyDiagnosticText()">Copiar reporte completo →</button>
+        <button type="button" class="btn primary" onclick="sharePdf()">Compartir PDF por WhatsApp →</button>
+        <button type="button" class="btn" onclick="downloadPdfFile()">Descargar PDF</button>
+        <button type="button" class="btn" onclick="copyDiagnosticText()">Copiar reporte completo</button>
         <a class="btn orange" id="waLink" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp →</a>
         <a class="btn" id="mailLink" href="mailto:direccion.recsicnc@gmail.com" onclick="showMailHint()">Abrir correo →</a>
       </div>
@@ -1534,6 +1557,56 @@ function showMailHint(){
 }
 
 showStep(0);
+
+/* ============ PDF COMPARTIBLE POR WHATSAPP (html2pdf + menú de compartir del celular) ============ */
+function pdfFileName(){
+  const m = collectMeta();
+  const e = (m.empresa || 'diagnostico').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return 'Diagnostico-RECSI-CNC-' + e + '.pdf';
+}
+function makePdfBlob(){
+  return new Promise(function(resolve, reject){
+    if(typeof html2pdf === 'undefined'){ reject(new Error('html2pdf no cargó')); return; }
+    const el = document.createElement('div');
+    el.className = 'pdf-doc';
+    el.innerHTML = buildPrintHTML();
+    html2pdf().set({
+      margin: [10, 10, 12, 10], filename: pdfFileName(),
+      image: {type: 'jpeg', quality: 0.95},
+      html2canvas: {scale: 1.6, useCORS: true, backgroundColor: '#ffffff'},
+      jsPDF: {unit: 'mm', format: 'letter', orientation: 'portrait'},
+      pagebreak: {mode: ['css', 'legacy'], avoid: ['li', 'tr', 'h2', 'h3']}
+    }).from(el).outputPdf('blob').then(resolve).catch(reject);
+  });
+}
+function savePdf(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
+async function sharePdf(){
+  showNote('Generando el PDF, espera unos segundos…', true);
+  try{
+    const blob = await makePdfBlob(), name = pdfFileName();
+    const file = new File([blob], name, {type: 'application/pdf'});
+    if(navigator.canShare && navigator.canShare({files: [file]})){
+      await navigator.share({files: [file], title: 'Diagnóstico RECSI CNC', text: 'Diagnóstico Discovery Express — RECSI CNC'});
+      showNote('PDF listo. Elige WhatsApp en el menú para enviarlo.', true);
+    } else {
+      savePdf(blob, name);
+      showNote('El PDF se descargó en este equipo. Adjúntalo en WhatsApp (web o app) o en el correo.', false);
+    }
+  }catch(e){
+    if(e && e.name === 'AbortError') return;
+    showNote('No se pudo generar el PDF. Usa "Copiar reporte completo" y pégalo en WhatsApp.', false);
+  }
+}
+async function downloadPdfFile(){
+  showNote('Generando el PDF, espera unos segundos…', true);
+  try{ savePdf(await makePdfBlob(), pdfFileName()); showNote('PDF descargado.', true); }
+  catch(e){ showNote('No se pudo generar el PDF. Usa "Copiar reporte completo".', false); }
+}
 </script>
 
 </body>
