@@ -57,7 +57,9 @@ const SECTORS = {
   oil:{n:'Petróleo, gas y energía', i:'🛢', pieza:'las piezas de alto valor de cabezal, válvula o tubería', mat:'aleaciones 4130/4140, F22 e Inconel 625', norma:'API / NACE MR0175', crit:'roscas, sellos y dimensiones críticas', doc:'MTR y registros de pruebas', otd:90},
   mold:{n:'Moldes y troqueles', i:'⚙', pieza:'las cavidades, electrodos y componentes del molde', mat:'aceros herramienta endurecidos y grafito', norma:'requisitos del cliente y del diseño', crit:'las superficies de cavidad y ajustes de cierre', doc:'registros de medición y revisiones de diseño', otd:90},
   heavy:{n:'Maquinaria y equipo pesado', i:'🏗', pieza:'las piezas de gran formato (fundición, soldadura, forja)', mat:'fundición, aceros estructurales y forja', norma:'requisitos OEM del cliente', crit:'las dimensiones y geometrías críticas de ensamble', doc:'certificados e inspección de recepción', otd:92},
-  job:{n:'Maquinados de precisión por contrato', i:'🔧', pieza:'las piezas por plano de varios clientes', mat:'aceros, aluminio, inoxidable y plásticos de ingeniería', norma:'ISO 9001 y requisitos de cada cliente', crit:'las tolerancias del plano', doc:'hojas de ruta y certificados de material', otd:90}
+  talento:{n:'Desarrollo de talento y estándares de competencia', i:'🎓', pieza:'las piezas que fabrica el personal evaluado', mat:'los materiales que se maquinan en el área', norma:'estándares de competencia (EC CONOCER / sistema DUAL)', crit:'las tolerancias del plano', doc:'registros de capacitación y evaluación', otd:90},
+  job:{n:'Maquinados de precisión por contrato', i:'🔧', pieza:'las piezas por plano de varios clientes', mat:'aceros, aluminio, inoxidable y plásticos de ingeniería', norma:'ISO 9001 y requisitos de cada cliente', crit:'las tolerancias del plano', doc:'hojas de ruta y certificados de material', otd:90},
+  otro:{n:'Otro sector o tipo de diagnóstico', i:'＋', pieza:'las piezas del área diagnosticada', mat:'los materiales que se maquinan', norma:'los requisitos del cliente', crit:'las tolerancias críticas del plano', doc:'los registros de proceso y calidad', otd:90}
 };
 /* 14 preguntas troncales: [dim, enunciado, A, B, C, qué observar] */
 function core(s){return [
@@ -120,6 +122,20 @@ heavy:[
  ['CA','¿Cómo se verifica la geometría en piezas de gran formato (perpendicularidad, concentricidad)?','CMM o equipo portátil con plan de inspección.','Calibres tradicionales sin plan.','Sin verificación geométrica.','Observa la inspección de una pieza grande.'],
  ['FL','¿Cómo se planea la capacidad con mezcla de piezas pesadas y ligeras?','Carga por máquina con cuello de botella identificado.','Hoja general sin cuello identificado.','Se programa por urgencia.','Pide el plan de carga de la semana.'],
  ['SI','¿Cómo se gestionan los requisitos del cliente OEM (calidad, entrega, documentación)?','Matriz de requisitos con auditoría interna.','Se conocen, sin verificación.','Se atienden al recibir la queja.','Pide la matriz o los requisitos del cliente principal.']],
+talento:[
+ ['PR','¿El personal sabe seleccionar herramienta y definir parámetros de corte por su cuenta, o depende de la experiencia de pocos?','Criterios de selección y parámetros enseñados y evaluados en la máquina.','Lo saben algunos operadores; el conocimiento no está documentado.','Se ajusta por prueba y error o por indicación del supervisor.','Pide a un operador que justifique los parámetros de su trabajo actual.'],
+ ['PR','¿Se conoce cuánto scrap y herramental se atribuye a falta de competencia técnica?','Costo del empirismo medido por causa (scrap y herramental) y ligado al plan de formación.','Se sabe que existe, pero no se mide.','No se relaciona con la competencia del personal.','Pide el scrap y consumo de herramental por operador o turno.'],
+ ['CA','¿El personal interpreta planos y tolerancias geométricas (GD&T) y usa los instrumentos de medición correctamente?','Evaluación práctica vigente en lectura de plano e instrumentos, con registro.','Lo interpretan los más experimentados; no hay evaluación.','Dependen del supervisor o de inspección para interpretar y medir.','Pide medir una característica crítica y explicar su datum.'],
+ ['CA','¿Se evalúa el desempeño del personal con indicadores objetivos (scrap, piezas conformes, tiempos)?','Evaluación periódica con indicadores y retroalimentación al operador.','Se evalúa por percepción del supervisor.','No hay evaluación de desempeño.','Pide la última evaluación de desempeño de un operador.'],
+ ['SI','¿Existe un estándar de desempeño por puesto (perfil de competencia) y se usa para contratar y promover?','Perfil por puesto con niveles de competencia, usado en contratación y promoción.','Descripciones de puesto generales, sin niveles ni evaluación.','No hay perfil por puesto.','Pide el perfil de puesto de operador CNC.'],
+ ['SI','¿Cómo se nivelan las habilidades entre turnos (mentoría, rotación, instructores)?','Mecanismo formal de mentoría y rotación con seguimiento.','Se apoyan entre compañeros de forma informal.','No hay mecanismo; cada turno trabaja a su manera.','Compara el desempeño entre turnos y pregunta quién apoya a quién.']],
+otro:[
+ ['CA','¿Cómo se verifican los requisitos de calidad del cliente en el proceso?','Matriz de requisitos con verificación y registros.','Se conocen los requisitos, sin verificarlos de forma sistemática.','Se atienden al recibir una queja.','Pide la matriz o los requisitos del cliente principal.'],
+ ['SI','¿Cómo se controlan las revisiones de plano y las órdenes de trabajo en piso?','Solo la revisión vigente en la estación, con control de cambios.','Revisión vigente en el sistema; hay impresos desactualizados ocasionales.','Circulan varias revisiones en piso.','Compara el plano de la estación contra el sistema.'],
+ ['PR','¿Se conoce el costo real por pieza frente a la cotización?','Costo real calculado y comparado con la cotización.','Costo estimado, sin cierre contra cotización.','No se conoce.','Pide el costo real de la última orden.'],
+ ['PR','¿Se registra el consumo de herramental y su vida por trabajo?','Consumo y vida de herramienta registrados por trabajo.','Registro parcial.','No se registra.','Pide el consumo de herramental del último mes.'],
+ ['CA','¿Cómo se libera la primera pieza y se confía en la medición?','Primera pieza liberada con registro y calibración vigente.','Se verifica sin registro o con calibración parcial.','Solo se mide al final o a solicitud.','Pide el registro de la primera pieza de la última orden.'],
+ ['FL','¿Cómo se programan las prioridades y se identifica el cuello de botella?','Programa visible con cuello de botella identificado.','Hoja general sin cuello identificado.','Se programa por urgencia.','Pide el programa de la semana.']],
 job:[
  ['SI','¿Cómo se cotiza y se conoce el margen real por pieza?','Costeo con ciclo real, herramental y setup, comparado con el costo real.','Estimación basada en experiencia.','Precio de mercado sin costeo.','Pide el costeo de la última cotización ganada.'],
  ['FL','Con alta mezcla de piezas y lotes pequeños, ¿cómo se programan las prioridades?','Programa semanal visible; prioridad por fecha comprometida.','Se prioriza por urgencia.','Sin programa.','Observa el programa y las órdenes retrasadas.'],
@@ -129,7 +145,7 @@ job:[
  ['PE','¿Qué tan dependiente es la operación del conocimiento del dueño o de un operador clave?','Conocimiento documentado y respaldo para cada puesto.','Respaldo parcial.','Depende de 1–2 personas.','Pregunta quién cubre cada puesto si falta el titular.']]
 };
 const KEEP={0:'D1',2:'D1',3:'D1',4:'D2',5:'D1',6:'D3',7:'D3',8:'D2',9:'D4',10:'D5',11:'D4'};
-const SPEC_DIMS={aero:['D3','D4','D2','D2','D3','D4'],auto:['D4','D3','D4','D2','D3','D2'],med:['D4','D3','D4','D2','D3','D2'],oil:['D4','D3','D4','D3','D2','D2'],mold:['D4','D2','D2','D3','D4','D3'],heavy:['D3','D2','D2','D3','D4','D4'],job:['D2','D4','D2','D3','D3','D4']};
+const SPEC_DIMS={aero:['D3','D4','D2','D2','D3','D4'],auto:['D4','D3','D4','D2','D3','D2'],med:['D4','D3','D4','D2','D3','D2'],oil:['D4','D3','D4','D3','D2','D2'],mold:['D4','D2','D2','D3','D4','D3'],heavy:['D3','D2','D2','D3','D4','D4'],job:['D2','D4','D2','D3','D3','D4'],talento:['D2','D2','D3','D3','D4','D4'],otro:['D3','D4','D2','D2','D3','D4']};
 function extraV(s){return [
  ['D5',`¿Cómo aprende un operador nuevo a operar y ajustar ${s.pieza}?`,'Formación in-situ sobre la pieza activa, con instructor interno y evaluación práctica.','Acompañamiento informal de un compañero, sin evaluación.','Aprende solo observando, sin acompañamiento.','Pregunta al último operador contratado cómo aprendió.'],
  ['D5','¿Qué tan homogénea es la ejecución entre turnos y operadores en la misma pieza?','Mismo método y resultado entre turnos, y se mide.','Diferencias moderadas que se corrigen al detectarlas.','Gran variación por operador (depende de «la maña»).','Compara el resultado de dos turnos en la misma pieza.'],
@@ -144,7 +160,7 @@ function buildQuestions(sec){
 }
 /* Fase 1 · preguntas 3 a 7 (contexto, no puntúan) */
 const P1=[
- {id:'P3',t:'Tipo de producción y mezcla del área diagnosticada',hint:'Elige lo que predomina en el área; la opción sugerida cambia según el sector.',o:{A:'Alta mezcla / bajo volumen (job shop).',B:'Producción en masa / celdas dedicadas (alto volumen, Tier 1).',C:'Refaccionamiento pesado y piezas únicas (mantenimiento).',D:'Prototipos y componentes de alta precisión (aeroespacial / médico).'},sug:{aero:'D',med:'D',auto:'B',oil:'C',heavy:'C',mold:'A',job:'A'}},
+ {id:'P3',t:'Tipo de producción y mezcla del área diagnosticada',hint:'Elige lo que predomina en el área; la opción sugerida cambia según el sector.',o:{A:'Alta mezcla / bajo volumen (job shop).',B:'Producción en masa / celdas dedicadas (alto volumen, Tier 1).',C:'Refaccionamiento pesado y piezas únicas (mantenimiento).',D:'Prototipos y componentes de alta precisión (aeroespacial / médico).'},sug:{aero:'D',med:'D',auto:'B',oil:'C',heavy:'C',mold:'A',job:'A',talento:'A'}},
  {id:'P4',t:'Nivel de estabilidad operativa',hint:'Pregunta cuántas veces se paró la línea y cuántas horas extra hubo en el último mes.',o:{A:'Inestable: paros frecuentes, scrap de inicio y dependencia de «la maña» del operador.',B:'Moderadamente estable: se cumple la entrega con muchas horas extra, retrabajos y desgaste acelerado de herramental.',C:'Controlado pero costoso: proceso repetible con costo por unidad (CPU) alto y subutilización de las máquinas CNC.'}},
  {id:'P5',t:'Grado de documentación y estandarización',hint:'Pide una hoja de proceso real y compara con lo que ocurre en la máquina.',o:{A:'Nulo / empírico: ajustes y programas dependen de la memoria de cada turno.',B:'Básico: hay hojas de ruta y programas, pero no SOP ni control estandarizado de la física de corte (Vc, fn).',C:'Institucional: hojas de proceso definidas, pero falta auditoría y capacitación al pie de máquina.'}},
  {id:'P6',t:'Gemba Walk · Preparación y montaje (setups)',hint:'Observa un cambio de pieza completo y cronométralo.',o:{A:'Setup impredecible (>3 h), ajuste a prueba y error en decalajes G54–G59 y cero pieza.',B:'Montajes rígidos, sin estandarizar el herramental ni preseteo fuera de máquina.',C:'Puesta a punto ágil (<45 min), pero con variabilidad en la primera pieza del lote.'}},
@@ -165,7 +181,7 @@ let S={step:0,p1:{},meta:{empresa:'',contacto:'',consultor:'Marco Antonio Soto',
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function save(){try{localStorage.setItem('recsi-gws',JSON.stringify(S));}catch(e){}}
-function load(){try{const j=localStorage.getItem('recsi-gws');if(j){const o=JSON.parse(j);if(o&&o.sector&&o.step>0){S=o;S.qs=buildQuestions(S.sector);S.p1=S.p1||{};return true;}}}catch(e){}return false;}
+function load(){try{const j=localStorage.getItem('recsi-gws');if(j){const o=JSON.parse(j);if(o&&o.sector&&o.step>0){S=o;S.qs=buildQuestions(S.sector);S.p1=S.p1||{};if(S.otroText)SECTORS.otro.n=S.otroText;return true;}}}catch(e){}return false;}
 function note(t,ok){const n=$('note');n.textContent=t;n.className='note '+(ok?'ok':'warn');n.style.display=t?'block':'none';}
 function status(a){if(!a||!a.l)return null;if(a.l==='D')return 'Hipótesis por validar';return a.src==='decl'?'Declarado no verificado':'Confirmado';}
 function score(q){const a=S.ans[q.id];return a&&a.l?SC[a.l]:null;}
@@ -208,12 +224,13 @@ function renderStart(){
   <div class="row"><div class="field"><label>Consultor</label><input id="f_consultor" value="${esc(m.consultor)}"></div><div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${esc(m.fecha)}"></div></div>
   <div class="field"><label>Pregunta 2 · ¿Cuál es tu máximo reto actualmente en tu área o departamento, el que quisieras eliminar como el máximo problema en tu empresa?</label><textarea id="f_reto" rows="3" placeholder="En palabras del cliente">${esc(S.reto.texto)}</textarea></div>
   <h2>Pregunta 1 · Sector o nicho industrial a diagnosticar</h2><div class="sectors">${Object.keys(SECTORS).map(k=>`<button class="sec ${S.sector===k?'on':''}" data-s="${k}"><span>${SECTORS[k].i}</span>${esc(SECTORS[k].n)}</button>`).join('')}</div>
+  ${S.sector==='otro'?`<div class="field"><label>Describe el sector o el tipo de diagnóstico</label><input id="f_otro" value="${esc(S.otroText||'')}" placeholder="Ej.: fundición, ferroviario, diagnóstico de costos…"></div>`:''}
   <button class="btn primary" id="go">Continuar al encuadre (preguntas 3 a 7) →</button>`;
   document.querySelectorAll('.sec').forEach(b=>b.onclick=()=>{S.sector=b.dataset.s;readMeta();renderStart();});
-  $('go').onclick=()=>{readMeta();if(!S.meta.empresa.trim()){note('Escribe el nombre de la empresa.');return;}if(!S.sector){note('Elige el sector del cliente.');return;}if(!S.reto.texto.trim()){note('Registra el máximo reto en palabras del cliente.');return;}
+  $('go').onclick=()=>{readMeta();if(!S.meta.empresa.trim()){note('Escribe el nombre de la empresa.');return;}if(!S.sector){note('Elige el sector del cliente.');return;}if(S.sector==='otro'&&!(S.otroText||'').trim()){note('Describe el sector o el tipo de diagnóstico.');return;}if(!S.reto.texto.trim()){note('Registra el máximo reto en palabras del cliente.');return;}
     S.qs=buildQuestions(S.sector);S.ans={};S.p1={};S.reto.links=null;S.step=1;save();render();window.scrollTo(0,0);};
 }
-function readMeta(){const rt=$('f_reto');if(rt)S.reto.texto=rt.value;['empresa','contacto','area','consultor','fecha'].forEach(k=>{const e=$('f_'+k);if(e)S.meta[k]=e.value;});}
+function readMeta(){const ot=$('f_otro');if(ot){S.otroText=ot.value;SECTORS.otro.n=ot.value.trim()||'Otro sector o tipo de diagnóstico';}const rt=$('f_reto');if(rt)S.reto.texto=rt.value;['empresa','contacto','area','consultor','fecha'].forEach(k=>{const e=$('f_'+k);if(e)S.meta[k]=e.value;});}
 function renderQ(q){
   const a=S.ans[q.id]||{l:'',src:'obs',ev:''};
   $('main').innerHTML=`<div class="chips"><span class="chip">${esc(DIMS[q.dim].n)}</span><span class="chip alt">${esc(SECTORS[S.sector].n)}</span>${q.spec?'<span class="chip hot">Específica del sector</span>':''}</div>
@@ -274,6 +291,7 @@ function causes(c){
   if(l('P5')==='A')add('EMP',2);if(l('P5')==='B'){add('EMP',1);add('CORTE',1);}if(l('P5')==='C')add('EMP',1);
   if(l('P6')==='A'||l('P6')==='B')add('SMED',2);if(l('P6')==='C')add('GDT',1);
   if(l('P7')==='A')add('CORTE',2);if(l('P7')==='B')add('CORTE',1);if(l('P7')==='C'){add('GDT',1);add('CORTE',1);}
+  if(S.sector==='talento')add('EMP',2);
   const base={SMED:g('D1'),CORTE:g('D2'),GDT:g('D3'),EMP:(g('D4')+g('D5'))/2};
   const r=Object.keys(base).map(k=>({k,v:Math.round((base[k]+sig[k]*1.5)*10)/10,sig:sig[k],gap:Math.round(base[k]*10)/10})).sort((x,y)=>y.v-x.v);
   return r;
@@ -282,7 +300,7 @@ function riesgo(idx){return idx==null?'Sin datos':idx<50?'Alto':idx<75?'Medio':'
 function waText(){
   const c=compute(),cs=causes(c),m=METHODS[cs[0].k],sec=SECTORS[S.sector];
   const reto=S.reto.texto.length>170?S.reto.texto.slice(0,167)+'…':S.reto.texto;
-  return '🚨 *DIAGNÓSTICO DE CONSULTORÍA CNC & MANUFACTURA*\n🏢 *Empresa:* '+S.meta.empresa+'\n🏭 *Sector:* '+sec.n+'\n🎯 *Reto Principal:* '+reto+'\n\n📊 *Hallazgos Clave (Gemba Walk):*\n• Índice de madurez: '+(c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')')+'\n• Causa Raíz Detectada: '+m.causa+'\n• Nivel de Riesgo Operativo: '+riesgo(c.idx)+'\n\n💡 *Propuesta de Intervención Recomendada:*\n• *Metodología:* '+m.n+'\n• *Enfoque:* '+m.foco+'\n• *Beneficio Clave (meta de referencia, por validar con línea base):* reducción de scrap de arranque de 20%-35% y setups <45 min.\n\n📄 *Informe Completo:* PDF adjunto para revisión de Dirección / Operaciones.\n🤝 *Siguiente Paso:* Coordinar Gemba Walk de confirmación presencial sin costo.';
+  return '🚨 *DIAGNÓSTICO DE CONSULTORÍA CNC & MANUFACTURA*\n🏢 *Empresa:* '+S.meta.empresa+'\n🏭 *Sector:* '+sec.n+'\n🎯 *Reto Principal:* '+reto+'\n\n📊 *Hallazgos Clave (Gemba Walk):*\n• Índice de madurez: '+(c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')')+'\n• Causa Raíz Detectada: '+m.causa+'\n• Nivel de Riesgo Operativo: '+riesgo(c.idx)+'\n\n💡 *Propuesta de Intervención Recomendada:*\n• *Metodología:* '+m.n+'\n• *Enfoque:* '+m.foco+'\n• *Beneficio Clave:* reducir al máximo posible el scrap, los paros y el desperdicio de herramental para que el CPU tenga mayor margen.\n\n📄 *Informe Completo:* PDF adjunto para revisión de Dirección / Operaciones.\n🤝 *Siguiente Paso:* Coordinar Gemba Walk de confirmación presencial sin costo.';
 }
 /* ---------- reporte (modelo de bloques) ---------- */
 function reportModel(){
@@ -314,10 +332,10 @@ function reportModel(){
    `Alcance: Fase 1 línea base y Gemba de confirmación (días 1–30); Fase 2 intervención al pie de máquina (días 31–60); Fase 3 estandarización y sostenimiento (días 61–90). Las horas de acompañamiento in-situ se definen con la línea base y el alcance acordado.`,
    `Propuesta de valor: ${m.n}. ${m.mit}`,
    'Entregables metodológicos:'],ul:m.ent.concat(weak.slice(0,2).map(d=>DIMS[d].fix))});
-  B.push({h:'4. Matriz de beneficios y prioridad de solución',p:['Las cifras son metas de referencia a validar con la línea base del cliente; no son una garantía de resultado.'],
+  B.push({h:'4. Matriz de beneficios y prioridad de solución',p:['El objetivo es reducir al máximo posible el scrap, los paros y el consumo de herramental para que el costo por unidad (CPU) tenga mayor margen. El avance se mide contra la línea base del cliente; no es una garantía de resultado.'],
    ul:[
-   'Prioridad 1 (corto plazo): reducir el scrap de arranque (meta de referencia 20%–35%) y eliminar los paros por setup.',
-   'Prioridad 2 (mediano plazo): optimizar el CPU, proteger el herramental y estandarizar SOP entre turnos.',
+   'Prioridad 1 (corto plazo): reducir al máximo posible el scrap de arranque y eliminar los paros por setup.',
+   'Prioridad 2 (mediano plazo): ampliar el margen del CPU, proteger el herramental y estandarizar SOP entre turnos.',
    'Prioridad 3 (largo plazo): emitir constancias oficiales (STPS DC-3 / SEP-CONOCER) y formar instructores internos.']
    .concat(gaps.length?['Brechas medidas a atender primero: '+gaps.map(x=>x.q.id+' ('+DIMS[x.q.dim].n.split('. ')[1]+')').join('; ')+'.']:[])
    .concat(hips.length?['Hipótesis por validar en el gemba de confirmación: '+hips.map(x=>x.q.id).join(', ')+'.']:[])});

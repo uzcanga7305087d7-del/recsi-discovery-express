@@ -6,7 +6,7 @@ let S={step:0,p1:{},meta:{empresa:'',contacto:'',consultor:'Marco Antonio Soto',
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function save(){try{localStorage.setItem('recsi-gws',JSON.stringify(S));}catch(e){}}
-function load(){try{const j=localStorage.getItem('recsi-gws');if(j){const o=JSON.parse(j);if(o&&o.sector&&o.step>0){S=o;S.qs=buildQuestions(S.sector);S.p1=S.p1||{};return true;}}}catch(e){}return false;}
+function load(){try{const j=localStorage.getItem('recsi-gws');if(j){const o=JSON.parse(j);if(o&&o.sector&&o.step>0){S=o;S.qs=buildQuestions(S.sector);S.p1=S.p1||{};if(S.otroText)SECTORS.otro.n=S.otroText;return true;}}}catch(e){}return false;}
 function note(t,ok){const n=$('note');n.textContent=t;n.className='note '+(ok?'ok':'warn');n.style.display=t?'block':'none';}
 function status(a){if(!a||!a.l)return null;if(a.l==='D')return 'Hipótesis por validar';return a.src==='decl'?'Declarado no verificado':'Confirmado';}
 function score(q){const a=S.ans[q.id];return a&&a.l?SC[a.l]:null;}
@@ -49,12 +49,13 @@ function renderStart(){
   <div class="row"><div class="field"><label>Consultor</label><input id="f_consultor" value="${esc(m.consultor)}"></div><div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${esc(m.fecha)}"></div></div>
   <div class="field"><label>Pregunta 2 · ¿Cuál es tu máximo reto actualmente en tu área o departamento, el que quisieras eliminar como el máximo problema en tu empresa?</label><textarea id="f_reto" rows="3" placeholder="En palabras del cliente">${esc(S.reto.texto)}</textarea></div>
   <h2>Pregunta 1 · Sector o nicho industrial a diagnosticar</h2><div class="sectors">${Object.keys(SECTORS).map(k=>`<button class="sec ${S.sector===k?'on':''}" data-s="${k}"><span>${SECTORS[k].i}</span>${esc(SECTORS[k].n)}</button>`).join('')}</div>
+  ${S.sector==='otro'?`<div class="field"><label>Describe el sector o el tipo de diagnóstico</label><input id="f_otro" value="${esc(S.otroText||'')}" placeholder="Ej.: fundición, ferroviario, diagnóstico de costos…"></div>`:''}
   <button class="btn primary" id="go">Continuar al encuadre (preguntas 3 a 7) →</button>`;
   document.querySelectorAll('.sec').forEach(b=>b.onclick=()=>{S.sector=b.dataset.s;readMeta();renderStart();});
-  $('go').onclick=()=>{readMeta();if(!S.meta.empresa.trim()){note('Escribe el nombre de la empresa.');return;}if(!S.sector){note('Elige el sector del cliente.');return;}if(!S.reto.texto.trim()){note('Registra el máximo reto en palabras del cliente.');return;}
+  $('go').onclick=()=>{readMeta();if(!S.meta.empresa.trim()){note('Escribe el nombre de la empresa.');return;}if(!S.sector){note('Elige el sector del cliente.');return;}if(S.sector==='otro'&&!(S.otroText||'').trim()){note('Describe el sector o el tipo de diagnóstico.');return;}if(!S.reto.texto.trim()){note('Registra el máximo reto en palabras del cliente.');return;}
     S.qs=buildQuestions(S.sector);S.ans={};S.p1={};S.reto.links=null;S.step=1;save();render();window.scrollTo(0,0);};
 }
-function readMeta(){const rt=$('f_reto');if(rt)S.reto.texto=rt.value;['empresa','contacto','area','consultor','fecha'].forEach(k=>{const e=$('f_'+k);if(e)S.meta[k]=e.value;});}
+function readMeta(){const ot=$('f_otro');if(ot){S.otroText=ot.value;SECTORS.otro.n=ot.value.trim()||'Otro sector o tipo de diagnóstico';}const rt=$('f_reto');if(rt)S.reto.texto=rt.value;['empresa','contacto','area','consultor','fecha'].forEach(k=>{const e=$('f_'+k);if(e)S.meta[k]=e.value;});}
 function renderQ(q){
   const a=S.ans[q.id]||{l:'',src:'obs',ev:''};
   $('main').innerHTML=`<div class="chips"><span class="chip">${esc(DIMS[q.dim].n)}</span><span class="chip alt">${esc(SECTORS[S.sector].n)}</span>${q.spec?'<span class="chip hot">Específica del sector</span>':''}</div>
@@ -115,6 +116,7 @@ function causes(c){
   if(l('P5')==='A')add('EMP',2);if(l('P5')==='B'){add('EMP',1);add('CORTE',1);}if(l('P5')==='C')add('EMP',1);
   if(l('P6')==='A'||l('P6')==='B')add('SMED',2);if(l('P6')==='C')add('GDT',1);
   if(l('P7')==='A')add('CORTE',2);if(l('P7')==='B')add('CORTE',1);if(l('P7')==='C'){add('GDT',1);add('CORTE',1);}
+  if(S.sector==='talento')add('EMP',2);
   const base={SMED:g('D1'),CORTE:g('D2'),GDT:g('D3'),EMP:(g('D4')+g('D5'))/2};
   const r=Object.keys(base).map(k=>({k,v:Math.round((base[k]+sig[k]*1.5)*10)/10,sig:sig[k],gap:Math.round(base[k]*10)/10})).sort((x,y)=>y.v-x.v);
   return r;
@@ -123,7 +125,7 @@ function riesgo(idx){return idx==null?'Sin datos':idx<50?'Alto':idx<75?'Medio':'
 function waText(){
   const c=compute(),cs=causes(c),m=METHODS[cs[0].k],sec=SECTORS[S.sector];
   const reto=S.reto.texto.length>170?S.reto.texto.slice(0,167)+'…':S.reto.texto;
-  return '🚨 *DIAGNÓSTICO DE CONSULTORÍA CNC & MANUFACTURA*\n🏢 *Empresa:* '+S.meta.empresa+'\n🏭 *Sector:* '+sec.n+'\n🎯 *Reto Principal:* '+reto+'\n\n📊 *Hallazgos Clave (Gemba Walk):*\n• Índice de madurez: '+(c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')')+'\n• Causa Raíz Detectada: '+m.causa+'\n• Nivel de Riesgo Operativo: '+riesgo(c.idx)+'\n\n💡 *Propuesta de Intervención Recomendada:*\n• *Metodología:* '+m.n+'\n• *Enfoque:* '+m.foco+'\n• *Beneficio Clave (meta de referencia, por validar con línea base):* reducción de scrap de arranque de 20%-35% y setups <45 min.\n\n📄 *Informe Completo:* PDF adjunto para revisión de Dirección / Operaciones.\n🤝 *Siguiente Paso:* Coordinar Gemba Walk de confirmación presencial sin costo.';
+  return '🚨 *DIAGNÓSTICO DE CONSULTORÍA CNC & MANUFACTURA*\n🏢 *Empresa:* '+S.meta.empresa+'\n🏭 *Sector:* '+sec.n+'\n🎯 *Reto Principal:* '+reto+'\n\n📊 *Hallazgos Clave (Gemba Walk):*\n• Índice de madurez: '+(c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')')+'\n• Causa Raíz Detectada: '+m.causa+'\n• Nivel de Riesgo Operativo: '+riesgo(c.idx)+'\n\n💡 *Propuesta de Intervención Recomendada:*\n• *Metodología:* '+m.n+'\n• *Enfoque:* '+m.foco+'\n• *Beneficio Clave:* reducir al máximo posible el scrap, los paros y el desperdicio de herramental para que el CPU tenga mayor margen.\n\n📄 *Informe Completo:* PDF adjunto para revisión de Dirección / Operaciones.\n🤝 *Siguiente Paso:* Coordinar Gemba Walk de confirmación presencial sin costo.';
 }
 /* ---------- reporte (modelo de bloques) ---------- */
 function reportModel(){
@@ -155,10 +157,10 @@ function reportModel(){
    `Alcance: Fase 1 línea base y Gemba de confirmación (días 1–30); Fase 2 intervención al pie de máquina (días 31–60); Fase 3 estandarización y sostenimiento (días 61–90). Las horas de acompañamiento in-situ se definen con la línea base y el alcance acordado.`,
    `Propuesta de valor: ${m.n}. ${m.mit}`,
    'Entregables metodológicos:'],ul:m.ent.concat(weak.slice(0,2).map(d=>DIMS[d].fix))});
-  B.push({h:'4. Matriz de beneficios y prioridad de solución',p:['Las cifras son metas de referencia a validar con la línea base del cliente; no son una garantía de resultado.'],
+  B.push({h:'4. Matriz de beneficios y prioridad de solución',p:['El objetivo es reducir al máximo posible el scrap, los paros y el consumo de herramental para que el costo por unidad (CPU) tenga mayor margen. El avance se mide contra la línea base del cliente; no es una garantía de resultado.'],
    ul:[
-   'Prioridad 1 (corto plazo): reducir el scrap de arranque (meta de referencia 20%–35%) y eliminar los paros por setup.',
-   'Prioridad 2 (mediano plazo): optimizar el CPU, proteger el herramental y estandarizar SOP entre turnos.',
+   'Prioridad 1 (corto plazo): reducir al máximo posible el scrap de arranque y eliminar los paros por setup.',
+   'Prioridad 2 (mediano plazo): ampliar el margen del CPU, proteger el herramental y estandarizar SOP entre turnos.',
    'Prioridad 3 (largo plazo): emitir constancias oficiales (STPS DC-3 / SEP-CONOCER) y formar instructores internos.']
    .concat(gaps.length?['Brechas medidas a atender primero: '+gaps.map(x=>x.q.id+' ('+DIMS[x.q.dim].n.split('. ')[1]+')').join('; ')+'.']:[])
    .concat(hips.length?['Hipótesis por validar en el gemba de confirmación: '+hips.map(x=>x.q.id).join(', ')+'.']:[])});
