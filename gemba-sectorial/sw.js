@@ -1,4 +1,4 @@
-const VERSION='2026-12-07-1';
+const VERSION='2026-12-07-2';
 const CACHE='recsi-gemba-'+VERSION;
 const FILES=['./','./index.html','./html2pdf.bundle.min.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});

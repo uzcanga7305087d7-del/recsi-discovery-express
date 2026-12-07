@@ -1,0 +1,14 @@
+
+/* Módulo de impacto y decisión (no puntúa en el índice; alimenta costo de no actuar y paquete) */
+const IMP=[
+ {id:'M1',mod:1,t:'¿Cuántas horas se pierden por semana por este problema?',hint:'Pide un dato reciente, no una impresión.',o:{A:'Menos de 5 horas.',B:'Entre 5 y 15 horas.',C:'Entre 15 y 30 horas.',D:'Más de 30 horas.'}},
+ {id:'M2',mod:1,t:'¿Cuánto dinero podría estar costando este problema al mes?',hint:'Estimación del cliente; se valida en el gemba de confirmación.',o:{A:'Menos de $500 USD.',B:'Entre $500 y $2,000 USD.',C:'Entre $2,000 y $10,000 USD.',D:'Más de $10,000 USD.'}},
+ {id:'M3',mod:1,t:'¿Qué pasaría si este problema se mantiene igual durante 6 meses?',hint:'Busca el riesgo para clientes, certificaciones o contratos.',o:{A:'Impacto mínimo, es manejable.',B:'Impacto moderado en costos u operación.',C:'Impacto serio en clientes o certificaciones.',D:'Riesgo de perder contratos o clientes clave.'}},
+ {id:'M4',mod:1,t:'¿Qué tan urgente es resolverlo?',hint:'Ubica la urgencia en el calendario.',o:{A:'Baja, no es prioridad ahora.',B:'Media, en los próximos 3–6 meses.',C:'Alta, es prioridad este trimestre.',D:'Crítica, requiere atención inmediata.'}},
+ {id:'M5',mod:1,t:'¿Cuánto valor tendría para la empresa resolverlo bien?',hint:'Relaciónalo con el reto declarado.',o:{A:'Bajo, mejora incremental.',B:'Medio, mejora visible en resultados.',C:'Alto, cambiaría la operación de forma importante.',D:'Muy alto, es estratégico para el negocio.'}},
+ {id:'M6',mod:1,t:'¿Hay un responsable interno definido para el proyecto?',hint:'Sin responsable, la adopción se frena aunque la solución sea correcta.',o:{A:'Ya hay un responsable asignado.',B:'Se asignaría, pero aún no está definido.',C:'Sería compartido entre varios, sin claridad.',D:'No hay quién lo asuma.'}},
+ {id:'M7',mod:1,t:'¿Quién aprobaría una posible implementación?',hint:'Identifica al decisor para el siguiente paso.',o:{A:'Dirección general.',B:'Gerencia de operaciones o planta.',C:'Un comité o varios responsables.',D:'Aún no está definido.'}},
+ {id:'M8',mod:1,t:'¿Qué objeción interna es la más probable?',hint:'Anticipa lo que puede frenar el proyecto.',o:{A:'Resistencia al cambio del personal.',B:'Falta de tiempo para implementar.',C:'Costo de la inversión.',D:'Desconfianza en la tecnología o la IA.'}},
+ {id:'M9',mod:1,t:'¿Cuál es el objetivo más importante en los próximos 3 a 6 meses?',hint:'Define el criterio de éxito de la primera intervención.',o:{A:'Reducir costos.',B:'Aumentar la capacidad de producción.',C:'Certificarse o cumplir una norma (IATF / ISO / AS9100).',D:'Digitalizar y controlar la información.'}},
+ {id:'M10',mod:1,t:'¿Dónde está hoy la información del proceso (parámetros, calidad, producción)?',hint:'Pide ver dónde se guarda un dato real.',o:{A:'Sistema centralizado (ERP / MES / nube).',B:'Archivos digitales (Excel, carpetas compartidas).',C:'Documentos físicos o bitácoras.',D:'No está almacenada de forma consistente.'}}
+];
