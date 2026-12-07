@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es-MX"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Gemba Walk Sectorial · RECSI CNC</title><meta name="theme-color" content="#0C2340">
+<html lang="es-MX"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Gemba Walk Sectorial · RECSI CNC</title><meta name="theme-color" content="#0C2340"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--navy:#0C2340;--navy2:#132C4F;--teal:#1D9E75;--orange:#D85A30;--amber:#EF9F27;--paper:#F3F1EA;--line:rgba(243,241,234,.2)}
 *{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--paper);font-family:system-ui,'Segoe UI',sans-serif;line-height:1.5}
@@ -38,9 +38,10 @@ a.btn{text-decoration:none;text-align:center;display:block}
 .pdf-doc{width:760px;padding:0 6px;font-size:12px}.pdf-doc h1{font-size:20px;color:#0C2340;margin:0 0 14px;border-bottom:2px solid #1D9E75;padding-bottom:8px}
 .p-eyebrow{font-family:'Courier New',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0C2340;margin-bottom:4px}
 .p-footer{margin-top:20px;padding-top:8px;border-top:1px solid #ccc;font-size:10px;color:#666}
+.netbar{font-size:11px;margin:-8px 0 10px;color:rgba(243,241,234,.6)}.netbar b{color:var(--teal)}.netbar b.off{color:var(--amber)}
 @media(max-width:420px){.db{grid-template-columns:100px 1fr 40px}.sectors{grid-template-columns:1fr}}
-</style></head><body><div class="wrap"><div class="top"><span>RECSI CNC · Gemba Walk</span><span id="prog"></span></div><div class="barw"><i id="bar"></i></div><div id="note" class="note"></div><div id="main"></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</style></head><body><div class="wrap"><div class="top"><span>RECSI CNC · Gemba Walk</span><span id="prog"></span></div><div class="barw"><i id="bar"></i></div><div id="net" class="netbar"></div><div id="note" class="note"></div><div id="main"></div></div>
+<script src="html2pdf.bundle.min.js"></script>
 <script>
 const DIMS = {
   D1:{n:'I. Setups y flujo (SMED CNC)', fix:'Estandarización SMED en celdas CNC: checklist de origen, preseteo fuera de máquina y sujeción rápida.', kpi:'Minutos de setup, paros por setup'},
@@ -372,5 +373,22 @@ async function sharePdf(){note('Generando el PDF, espera unos segundos…',true)
   }catch(e){if(e&&e.name==='AbortError')return;note('No se pudo generar el PDF. Usa "Copiar reporte completo" y pégalo en WhatsApp.',false);}}
 async function downloadPdfFile(){note('Generando el PDF, espera unos segundos…',true);try{savePdf(await makePdfBlob(),pdfFileName());note('PDF descargado.',true);}catch(e){note('No se pudo generar el PDF. Usa "Copiar reporte completo".',false);}}
 load();render();
+
+/* ---------- sin conexión + actualización automática ---------- */
+function netStatus(){const n=$('net');if(!n)return;const on=navigator.onLine;const sw=('serviceWorker' in navigator)&&navigator.serviceWorker.controller;
+  n.innerHTML=on?(sw?'<b>● En línea</b> · listo para usar sin internet · se actualiza solo':'<b>● En línea</b> · abre una vez para guardarla sin internet'):'<b class="off">● Sin conexión</b> · funcionando con la copia guardada; tus respuestas se conservan';}
+window.addEventListener('online',netStatus);window.addEventListener('offline',netStatus);
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
+  window.addEventListener('load',()=>{
+    let had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      const chk=()=>{if(navigator.onLine)reg.update().catch(()=>{});};chk();
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});setInterval(chk,30*60*1000);
+    }).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){note('Se instaló una versión nueva. Actualizando…',true);setTimeout(()=>location.reload(),900);}had=true;netStatus();});
+    setTimeout(netStatus,600);
+  });
+}
+netStatus();
 
 </script></body></html>

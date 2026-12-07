@@ -197,3 +197,20 @@ async function sharePdf(){note('Generando el PDF, espera unos segundos…',true)
   }catch(e){if(e&&e.name==='AbortError')return;note('No se pudo generar el PDF. Usa "Copiar reporte completo" y pégalo en WhatsApp.',false);}}
 async function downloadPdfFile(){note('Generando el PDF, espera unos segundos…',true);try{savePdf(await makePdfBlob(),pdfFileName());note('PDF descargado.',true);}catch(e){note('No se pudo generar el PDF. Usa "Copiar reporte completo".',false);}}
 load();render();
+
+/* ---------- sin conexión + actualización automática ---------- */
+function netStatus(){const n=$('net');if(!n)return;const on=navigator.onLine;const sw=('serviceWorker' in navigator)&&navigator.serviceWorker.controller;
+  n.innerHTML=on?(sw?'<b>● En línea</b> · listo para usar sin internet · se actualiza solo':'<b>● En línea</b> · abre una vez para guardarla sin internet'):'<b class="off">● Sin conexión</b> · funcionando con la copia guardada; tus respuestas se conservan';}
+window.addEventListener('online',netStatus);window.addEventListener('offline',netStatus);
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
+  window.addEventListener('load',()=>{
+    let had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      const chk=()=>{if(navigator.onLine)reg.update().catch(()=>{});};chk();
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});setInterval(chk,30*60*1000);
+    }).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){note('Se instaló una versión nueva. Actualizando…',true);setTimeout(()=>location.reload(),900);}had=true;netStatus();});
+    setTimeout(netStatus,600);
+  });
+}
+netStatus();
