@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Gemba Walk Sectorial · RECSI CNC</title><meta name="theme-color" content="#0C2340">
+<style>
+:root{--navy:#0C2340;--navy2:#132C4F;--teal:#1D9E75;--orange:#D85A30;--amber:#EF9F27;--paper:#F3F1EA;--line:rgba(243,241,234,.2)}
+*{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--paper);font-family:system-ui,'Segoe UI',sans-serif;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);font-family:'Courier New',monospace}
+.barw{height:4px;background:var(--line);margin:8px 0 18px}.barw i{display:block;height:100%;background:var(--teal);transition:width .3s}#bar{width:0}
+h1{font-size:24px;margin:6px 0 6px;line-height:1.2}h1.q{font-size:19px}h2{font-size:16px;margin:22px 0 6px;color:var(--amber)}
+.sub{color:rgba(243,241,234,.7);font-size:14px;margin:4px 0 12px}
+.field{margin:12px 0;flex:1}.field label{display:block;font-size:12px;color:rgba(243,241,234,.7);margin-bottom:4px;letter-spacing:.04em}
+input,select,textarea{width:100%;background:var(--navy2);color:var(--paper);border:1px solid var(--line);padding:12px;font:inherit;border-radius:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .field{min-width:160px}
+.sectors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec{background:var(--navy2);color:var(--paper);border:1px solid var(--line);padding:14px 10px;text-align:left;font:inherit;font-size:14px;cursor:pointer}
+.sec span{display:block;font-size:22px;margin-bottom:4px}.sec.on{border-color:var(--teal);background:rgba(29,158,117,.2);box-shadow:inset 0 0 0 1px var(--teal)}
+a.btn{text-decoration:none;text-align:center;display:block}
+.btn{background:transparent;color:var(--paper);border:1px solid var(--line);padding:14px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+#go{width:100%;margin-top:20px}.nav{display:flex;gap:10px;margin-top:20px}.nav .btn{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chip{font-size:11px;padding:3px 8px;border:1px solid var(--teal);color:var(--teal);letter-spacing:.06em;text-transform:uppercase}
+.chip.alt{border-color:var(--line);color:rgba(243,241,234,.7)}.chip.hot{border-color:var(--orange);color:var(--orange)}
+.hint{font-size:13px;color:var(--amber);border-left:3px solid var(--amber);padding:2px 10px;margin:10px 0 14px}
+.opts{display:flex;flex-direction:column;gap:8px}.opt{display:flex;gap:12px;text-align:left;background:var(--navy2);color:var(--paper);border:1px solid var(--line);padding:14px;font:inherit;font-size:15px;cursor:pointer}
+.opt b{flex:0 0 26px;height:26px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px}
+.opt.on{border-color:var(--teal);background:rgba(29,158,117,.2)}.opt.on b{background:var(--teal);border-color:var(--teal);color:#fff}.opt.d{font-size:13px;color:rgba(243,241,234,.75)}
+.links{display:grid;gap:4px}.lk{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);font-size:13px}.lk input{width:auto}
+.note{display:none;margin:12px 0;padding:10px 12px;font-size:14px}.note.ok{background:rgba(29,158,117,.25)}.note.warn{background:rgba(216,90,48,.3)}
+.score{display:flex;align-items:center;gap:16px;margin:8px 0 14px}.big{font-size:56px;font-weight:700;color:var(--amber);line-height:1}.big small{font-size:18px;color:rgba(243,241,234,.6)}
+.dimbars{display:grid;gap:8px;margin-bottom:16px}.db{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;font-size:12px}.tr{height:8px;background:var(--line)}.tr i{display:block;height:100%;background:var(--teal)}.db b{text-align:right}
+.actions{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.report,.pdf-doc{background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5}
+.report{padding:14px;margin-top:14px;overflow-x:auto}
+.report h2,.pdf-doc h2{font-size:15px;color:#0C2340;margin:18px 0 6px;border-left:3px solid #D85A30;padding-left:8px}
+.report p,.pdf-doc p{margin:4px 0;color:#111}.report ul,.pdf-doc ul{margin:4px 0;padding-left:18px}.report li,.pdf-doc li{margin-bottom:4px;list-style:none;margin-left:-18px;padding-left:0}
+.p-table{width:100%;border-collapse:collapse;margin:6px 0}.p-table th{background:#0C2340;color:#fff;text-align:left;padding:5px 7px;font-size:11px}.p-table td{padding:5px 7px;font-size:11px;border-bottom:1px solid #ddd;vertical-align:top}
+.p-meta{width:100%;border-collapse:collapse}.p-meta td{padding:3px 6px;font-size:12px}
+.pdf-doc{width:760px;padding:0 6px;font-size:12px}.pdf-doc h1{font-size:20px;color:#0C2340;margin:0 0 14px;border-bottom:2px solid #1D9E75;padding-bottom:8px}
+.p-eyebrow{font-family:'Courier New',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#0C2340;margin-bottom:4px}
+.p-footer{margin-top:20px;padding-top:8px;border-top:1px solid #ccc;font-size:10px;color:#666}
+@media(max-width:420px){.db{grid-template-columns:100px 1fr 40px}.sectors{grid-template-columns:1fr}}
+</style></head><body><div class="wrap"><div class="top"><span>RECSI CNC · Gemba Walk</span><span id="prog"></span></div><div class="barw"><i id="bar"></i></div><div id="note" class="note"></div><div id="main"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+const DIMS = {
+  D1:{n:'I. Setups y flujo (SMED CNC)', fix:'Estandarización SMED en celdas CNC: checklist de origen, preseteo fuera de máquina y sujeción rápida.', kpi:'Minutos de setup, paros por setup'},
+  D2:{n:'II. Física de corte, herramental y CPU', fix:'Optimización de física de corte: parámetros Vc/fn/ap/ae por material, evacuación de viruta y vida de filo para bajar el costo por unidad.', kpi:'Costo por unidad (CPU), vida de herramienta, piezas por filo'},
+  D3:{n:'III. GD&T y metrología preventiva', fix:'Control dimensional GD&T y metrología al pie de máquina: datums, plan de control, MSA/GRR y Cpk.', kpi:'Scrap de arranque (%), Cpk, rechazos de cliente'},
+  D4:{n:'IV. SOP y capacidad de turno', fix:'SOP visuales en estación, estándar de primera pieza y seguimiento diario de indicadores por turno.', kpi:'Variación entre turnos, cumplimiento de SOP, OTD'},
+  D5:{n:'V. Competencias y capacitación', fix:'Habilitación DUAL in-situ sobre la pieza activa, matriz de competencias y formación de instructores internos.', kpi:'% de personal evaluado, constancias emitidas'}
+};
+const DREF = 'D';
+const SECTORS = {
+  aero:{n:'Aeroespacial', i:'✈', pieza:'los componentes estructurales o de motor', mat:'titanio, Inconel y aluminio 7075', norma:'AS9100 / NADCAP', crit:'las características clave (KC) del plano', doc:'FAI AS9102 y certificados de material', otd:95},
+  auto:{n:'Automotriz (Tier 1/2/3)', i:'🚗', pieza:'las piezas de serie para el cliente OEM', mat:'aceros, aluminio y fundición', norma:'IATF 16949', crit:'las características especiales del plan de control', doc:'PPAP y certificados de material', otd:98},
+  med:{n:'Médico y dispositivos', i:'⚕', pieza:'los componentes de dispositivos e instrumentos', mat:'titanio, acero inoxidable y CoCr', norma:'ISO 13485 / FDA', crit:'las tolerancias críticas y el acabado superficial', doc:'DHR y certificados de material', otd:95},
+  oil:{n:'Petróleo, gas y energía', i:'🛢', pieza:'las piezas de alto valor de cabezal, válvula o tubería', mat:'aleaciones 4130/4140, F22 e Inconel 625', norma:'API / NACE MR0175', crit:'roscas, sellos y dimensiones críticas', doc:'MTR y registros de pruebas', otd:90},
+  mold:{n:'Moldes y troqueles', i:'⚙', pieza:'las cavidades, electrodos y componentes del molde', mat:'aceros herramienta endurecidos y grafito', norma:'requisitos del cliente y del diseño', crit:'las superficies de cavidad y ajustes de cierre', doc:'registros de medición y revisiones de diseño', otd:90},
+  heavy:{n:'Maquinaria y equipo pesado', i:'🏗', pieza:'las piezas de gran formato (fundición, soldadura, forja)', mat:'fundición, aceros estructurales y forja', norma:'requisitos OEM del cliente', crit:'las dimensiones y geometrías críticas de ensamble', doc:'certificados e inspección de recepción', otd:92},
+  job:{n:'Maquinados de precisión por contrato', i:'🔧', pieza:'las piezas por plano de varios clientes', mat:'aceros, aluminio, inoxidable y plásticos de ingeniería', norma:'ISO 9001 y requisitos de cada cliente', crit:'las tolerancias del plano', doc:'hojas de ruta y certificados de material', otd:90}
+};
+/* 14 preguntas troncales: [dim, enunciado, A, B, C, qué observar] */
+function core(s){return [
+ ['FL',`En el recorrido, ¿cómo fluye ${s.pieza} desde la orden hasta el embarque?`,'Ruta definida y visible, WIP limitado y fecha de entrega de cada orden en piso.','Ruta definida, pero el WIP se acumula en una o más estaciones sin límite.','Se prioriza por urgencia o llamadas; no hay ruta ni fechas visibles.','Camina el flujo y cuenta las órdenes detenidas entre estaciones.'],
+ ['FL',`¿Cómo se mide y se cumple la entrega a tiempo (OTD) de ${s.pieza}? (referencia del sector ≥${s.otd}%)`,`OTD medido cada semana, cumple la referencia y hay plan de capacidad.`,'OTD medido, pero por debajo de la referencia o sin plan de capacidad.','No se mide el OTD.','Pide el OTD de los últimos 3 meses.'],
+ ['PR','¿Cómo se gestiona el tiempo de preparación (setup) y el cambio de pieza en las máquinas CNC?','Setup documentado, medido, con tiempo objetivo y actividades externas separadas.','Setup documentado, pero no medido ni estandarizado.','Depende del operador; ajuste por prueba y error.','Cronometra un cambio de pieza y observa el uso de hoja de setup.'],
+ ['PR',`¿Cómo se controlan los programas CNC y la liberación de proceso para ${s.pieza}?`,'Versión controlada, simulación validada y liberación por ingeniería.','Control de versiones parcial; la validación depende del programador.','Programas en la máquina o en USB, sin control de versión.','Revisa dónde están los programas y quién autoriza cambios.'],
+ ['PR',`¿Cómo se definen los parámetros de corte y la vida de herramienta para ${s.mat}?`,'Parámetros (Vc/fz/ap/ae) estandarizados por material y vida de herramienta registrada.','Parámetros por experiencia, con registro parcial de herramienta.','La herramienta se cambia por falla o por criterio del operador.','Pide la tabla de parámetros y el registro de cambios de herramienta.'],
+ ['PR',`¿Cómo se garantiza la sujeción y repetibilidad de la pieza para cumplir ${s.crit}?`,'Fijaciones estandarizadas con verificación de repetibilidad.','Fijaciones definidas, sin verificación de repetibilidad.','Sujeción improvisada o distinta en cada turno.','Observa la sujeción en 2 turnos o 2 operadores distintos.'],
+ ['CA',`¿Cómo se verifica ${s.crit} durante el proceso y qué se conoce de la capacidad (Cpk)?`,'Medición en proceso con plan de control y Cpk calculado.','Medición final con instrumentos calibrados, sin Cpk.','Mediciones esporádicas o calibración vencida.','Pide el plan de control y los certificados de calibración.'],
+ ['CA','¿Cómo se registran y analizan el scrap y el retrabajo?','Scrap por causa registrado y con análisis de causa raíz (5 Porqués / 8D).','Scrap contabilizado sin análisis de causa raíz.','No se registra.','Pide el scrap por causa de las últimas 4 semanas.'],
+ ['MQ','¿Cómo se gestiona el mantenimiento y la efectividad de las máquinas (OEE)?','Preventivo con cumplimiento ≥90% y OEE medido por máquina.','Existe preventivo con bajo cumplimiento; no se mide el OEE.','Solo mantenimiento correctivo.','Revisa el programa de preventivo y el registro de paros.'],
+ ['PE','En la estación, ¿existe el estándar de trabajo vigente y se sigue?','SOP vigente en la estación y los operadores lo siguen (verificado).','Existen, pero están desactualizados o no se usan.','No hay estándar de trabajo escrito.','Compara lo que dice el SOP contra lo que hace el operador.'],
+ ['PE','¿Cómo se asegura la competencia técnica de operadores y programadores?','Matriz de competencias con evaluación y plan de desarrollo.','Capacitación informal sin evaluación.','Se aprende en el puesto, sin criterios.','Pide la matriz de competencias o los registros de capacitación.'],
+ ['PE','¿Cuál es el estado de orden, 5S y seguridad en el área recorrida?','5S auditada, EPP completo y protecciones y bloqueos en operación.','Orden aceptable, con hallazgos de seguridad aislados.','Desorden o riesgos de seguridad visibles.','Observa pisos, herramental, EPP y resguardos.'],
+ ['SI',`¿Qué tan completa es la trazabilidad de ${s.mat} y de la documentación (${s.doc})?`,'Trazabilidad completa material–lote–operador–máquina hasta el embarque.','Trazabilidad por lote, con vacíos en documentación.','Trazabilidad parcial o inexistente.','Sigue un lote real desde recepción hasta embarque.'],
+ ['SI','¿Cómo se da seguimiento diario a los indicadores y a las acciones de mejora?','Tablero diario, reunión de arranque y acciones con responsable y fecha.','Indicadores mensuales, sin seguimiento diario.','No hay indicadores ni seguimiento de acciones.','Pide el tablero y asiste a una reunión de arranque.']
+];}
+/* 6 específicas por sector */
+const SPEC = {
+aero:[
+ ['CA','¿Cómo se realiza la inspección de primer artículo (FAI AS9102) en piezas nuevas o con cambio de proceso?','FAI completo, firmado y archivado antes de producción en serie.','FAI realizado, pero incompleto o tardío.','Se libera con inspección dimensional simple, sin FAI.','Pide el último FAI y su fecha frente al arranque de producción.'],
+ ['SI','¿Cómo se controlan los procesos especiales y los proveedores aprobados (tratamiento térmico, END, anodizado, etc.)?','Lista de proveedores aprobados vigente, verificada y con certificados por lote.','Lista existente, sin verificación de vigencia.','Se subcontrata por precio o disponibilidad, sin validar aprobación.','Revisa la lista y el último certificado de un proceso especial.'],
+ ['PR','En materiales difíciles (Ti, Inconel), ¿qué tan estable es el proceso y la vida de herramienta?','Parámetros validados, estrategia de refrigerante y trayectoria documentadas; vida predecible.','Funciona por experiencia; la vida de herramienta es variable.','Desgaste o rotura prematura frecuente; ajuste por prueba y error.','Observa el desgaste de herramienta y pide el registro de roturas.'],
+ ['FL','¿Cómo se gestiona el uso y el costo por hora de los centros de 5 ejes en piezas de alto valor?','Costo por hora conocido, tiempo de husillo medido y programación optimizada.','Se conoce el tiempo de ciclo, no el costo ni la utilización.','No se mide la utilización de 5 ejes.','Pide la utilización del 5 ejes del último mes.'],
+ ['CA','¿Cómo se gestionan las no conformidades (NCR) y su disposición con el cliente?','NCR documentadas, causa raíz y acción correctiva cerradas a tiempo.','NCR registradas, sin causa raíz sólida.','Se retrabaja o se acepta sin registro formal.','Pide las últimas 3 NCR y su cierre.'],
+ ['SI','¿Cómo se controla la configuración (plano y modelo vigentes) en el piso?','Solo la revisión vigente en la estación y con control de cambios.','Vigente en el sistema, pero hay impresos desactualizados ocasionales.','Circulan varias revisiones en piso.','Compara la revisión del plano en la estación contra el sistema.']],
+auto:[
+ ['SI','¿Cómo se liberan las piezas nuevas (APQP / PPAP) y se mantiene el plan de control?','PPAP aprobado; AMEF y plan de control vigentes y usados en piso.','PPAP aprobado, pero AMEF y plan de control no se actualizan.','Producción con aprobación informal.','Pide el PPAP y compara el plan de control contra lo que se mide en piso.'],
+ ['CA','¿Cuál es la capacidad de proceso (Cpk) en las características especiales? (objetivo habitual ≥1.33 / 1.67)','Cpk calculado periódicamente y cumple el objetivo.','Cpk esporádico o por debajo del objetivo.','No se calcula.','Pide el último estudio de capacidad.'],
+ ['FL','¿Se conoce el takt time y están balanceadas las celdas para los volúmenes recurrentes?','Takt calculado, celdas balanceadas y ciclo vs takt visible.','Se conocen los tiempos de ciclo, sin balanceo.','Producción sin referencia de takt.','Observa si el tiempo de ciclo coincide con el takt de la celda.'],
+ ['SI','¿Se conoce el costo real por pieza (ciclo, herramental y chatarra) frente a la cotización?','Costo real calculado y comparado con la cotización.','Costo estimado, sin cierre contra la cotización.','No se conoce.','Pide el costo real de la pieza de mayor volumen.'],
+ ['CA','¿Cómo se responde a quejas del cliente (8D) y a la contención?','Contención en 24 h, cierre ≤30 días y eficacia verificada.','Se responde, sin verificar eficacia.','Se atiende caso por caso.','Pide el último 8D y las fechas.'],
+ ['MQ','¿Cómo se atienden los paros no planeados en cuellos de botella?','Paros clasificados, MTTR/MTBF medidos y refacciones críticas disponibles.','Paros registrados, sin análisis.','No se registran.','Revisa el registro de paros del cuello de botella.']],
+med:[
+ ['SI','¿Cómo se validan los procesos críticos (IQ/OQ/PQ) y se controlan los cambios?','Procesos críticos validados y cambios controlados por procedimiento.','Validación parcial.','No hay validación formal.','Pide el último protocolo de validación.'],
+ ['CA','¿Cómo se controlan la limpieza, las rebabas y el acabado (Ra) de piezas implantables o instrumentos?','Método validado con criterio de aceptación medible (Ra y limpieza).','Método definido sin criterio medible.','Depende del operador.','Observa el desbarbado y pide el criterio de aceptación.'],
+ ['SI','¿Qué tan completa es la trazabilidad por lote hasta el cliente y el registro histórico (DHR / UDI)?','Trazabilidad completa material–lote–pieza con DHR.','Trazabilidad por lote sin DHR completo.','Parcial o inexistente.','Sigue un lote real y revisa su DHR.'],
+ ['PR','En micro-tolerancias y piezas pequeñas, ¿qué tan estable es el proceso?','Proceso estable con control de temperatura y compensación documentada.','Se logra con inspección al 100% por falta de estabilidad.','Alta variación y retrabajo frecuente.','Revisa el % de inspección y la variación entre lotes.'],
+ ['CA','¿Se conoce la capacidad del sistema de medición (MSA / GRR) en características críticas?','GRR vigente <10% en características críticas.','Instrumentos calibrados, sin GRR.','Sin estudio ni calibración controlada.','Pide el último estudio GRR.'],
+ ['PR','¿Se conoce el costo por pieza y la vida de herramienta en titanio, inoxidable y CoCr?','Costo por pieza real y vida de herramienta registrada por material.','Se estima el costo; la vida de herramienta se registra de forma parcial.','No se conoce ninguno de los dos.','Pide el costo y la vida de herramienta de la última orden.']],
+oil:[
+ ['SI','¿Se verifican los certificados de material (MTR) contra la especificación (API u otra)?','MTR verificados en recepción y archivados por orden.','Se reciben, no se verifican.','Se acepta material sin certificado verificado.','Pide el MTR de una orden y compáralo con la especificación.'],
+ ['PR','¿Cómo se controla el maquinado de roscas y sellos críticos (perfil)?','Perfil verificado con calibres o comparador a frecuencia definida.','Verificación ocasional.','Solo al final o por rechazo del cliente.','Observa la verificación de rosca en piso.'],
+ ['FL','En piezas grandes o pesadas, ¿cómo se planean la grúa, el montaje y los ciclos largos?','Planeación de montaje y mantenimiento para ciclos largos documentada.','Planeación parcial.','Se resuelve en el momento.','Pregunta cómo se planeó la última pieza pesada.'],
+ ['CA','¿Cómo se registran los ensayos y pruebas (dureza, líquidos penetrantes, hidrostática)?','Plan de pruebas por orden, personal calificado y registros.','Pruebas realizadas, registro incompleto.','Solo cuando lo pide el cliente.','Pide el plan de pruebas de una orden.'],
+ ['PR','En aleaciones (4130/4140, F22, Inconel 625), ¿cómo se definen el corte y la condición de tratamiento térmico?','Parámetros validados por material y condición de tratamiento.','Parámetros generales.','Ajuste empírico.','Pide los parámetros por material.'],
+ ['SI','¿Cómo se cotiza y se cumple el lead time de las órdenes de alto valor?','Costeo por proceso con margen y lead time cumplido ≥90%.','Costeo aproximado.','Se cotiza por precio de mercado.','Pide la cotización y el costo real de la última orden grande.']],
+mold:[
+ ['FL','¿Cómo se programa cada proyecto de molde (ruta crítica e hitos: desbaste, EDM, acabado, ajuste)?','Cronograma por hito con seguimiento semanal.','Fechas generales, sin hitos.','Sin cronograma.','Pide el cronograma del molde en curso.'],
+ ['PR','¿Cómo se programan las estrategias CAM de alta velocidad y 5 ejes, y la simulación de colisión?','Simulación validada y estrategia estandarizada por tipo de cavidad.','Simulación parcial.','Se corrige en máquina.','Observa cuántas correcciones se hacen en máquina.'],
+ ['PR','En acero endurecido (HRC>45), ¿cómo se gestionan herramienta, rigidez y acabado superficial?','Herramientas dedicadas, parámetros y vida registrados; Ra objetivo cumplido.','Según la experiencia del operador.','Roturas frecuentes.','Revisa roturas de herramienta y el acabado logrado.'],
+ ['CA','¿Cómo se miden las cavidades y electrodos y se cierra el ajuste (try-out)?','Medición con CMM o palpado; compensación documentada; ≤2 iteraciones de ajuste.','Se mide, pero se requieren más de 2 iteraciones de ajuste.','Ajuste manual por prueba.','Pregunta cuántas iteraciones tomó el último molde.'],
+ ['PR','¿Cómo se planean los electrodos de EDM (grafito/cobre)?','Electrodos planeados desde el diseño con proceso estandarizado.','Planeación parcial.','Se fabrican sobre demanda.','Revisa el stock y la lista de electrodos del proyecto.'],
+ ['SI','¿Cómo se controlan los cambios de diseño del cliente y el retrabajo posterior?','Cambios registrados con impacto en costo y plazo comunicado.','Cambios aceptados sin costear.','Se absorben sin control.','Pide los últimos 3 cambios de diseño y su costo.']],
+heavy:[
+ ['FL','En fundición y soldaduras, ¿cómo se inspecciona el material al recibirlo (sobre-material, defectos)?','Inspección de recepción con tolerancia de sobre-material y plan.','Inspección básica.','El problema se descubre en el maquinado.','Pide el reporte de recepción de la última fundición.'],
+ ['PR','¿Cómo se fijan y alinean las piezas grandes (referencias / datum)?','Estrategia estandarizada y tiempo de alineación medido.','Alineación por experiencia.','Tiempos de alineación altos y sin control.','Cronometra una alineación.'],
+ ['MQ','¿Cómo se asegura la disponibilidad de máquinas grandes (mandrinadoras, tornos verticales)?','Preventivo y condición monitoreada; disponibilidad medida.','Preventivo parcial.','Solo correctivo.','Revisa paros del último trimestre.'],
+ ['CA','¿Cómo se verifica la geometría en piezas de gran formato (perpendicularidad, concentricidad)?','CMM o equipo portátil con plan de inspección.','Calibres tradicionales sin plan.','Sin verificación geométrica.','Observa la inspección de una pieza grande.'],
+ ['FL','¿Cómo se planea la capacidad con mezcla de piezas pesadas y ligeras?','Carga por máquina con cuello de botella identificado.','Hoja general sin cuello identificado.','Se programa por urgencia.','Pide el plan de carga de la semana.'],
+ ['SI','¿Cómo se gestionan los requisitos del cliente OEM (calidad, entrega, documentación)?','Matriz de requisitos con auditoría interna.','Se conocen, sin verificación.','Se atienden al recibir la queja.','Pide la matriz o los requisitos del cliente principal.']],
+job:[
+ ['SI','¿Cómo se cotiza y se conoce el margen real por pieza?','Costeo con ciclo real, herramental y setup, comparado con el costo real.','Estimación basada en experiencia.','Precio de mercado sin costeo.','Pide el costeo de la última cotización ganada.'],
+ ['FL','Con alta mezcla de piezas y lotes pequeños, ¿cómo se programan las prioridades?','Programa semanal visible; prioridad por fecha comprometida.','Se prioriza por urgencia.','Sin programa.','Observa el programa y las órdenes retrasadas.'],
+ ['PR','¿Cómo se reutilizan programas y fijaciones en trabajos repetitivos?','Biblioteca de programas, fijaciones y hoja de proceso reutilizable.','Archivos guardados sin estandarizar.','Cada repetición se reprograma.','Pide el historial de una pieza repetitiva.'],
+ ['CA','¿Cómo se verifican y registran las tolerancias del plano en piezas de distintos clientes (primera pieza y calibración)?','Primera pieza liberada con registro y calibración vigente.','Se verifica sin registro o con calibración parcial.','Solo se mide al final o a solicitud.','Pide el registro de la primera pieza de la última orden.'],
+ ['CA','¿Qué sistema de calidad se tiene frente a distintos sectores (ISO 9001 u otros)?','ISO 9001 vigente y auditorías internas.','Documentación parcial.','Sin sistema formal.','Pide el certificado y la última auditoría interna.'],
+ ['PE','¿Qué tan dependiente es la operación del conocimiento del dueño o de un operador clave?','Conocimiento documentado y respaldo para cada puesto.','Respaldo parcial.','Depende de 1–2 personas.','Pregunta quién cubre cada puesto si falta el titular.']]
+};
+const KEEP={0:'D1',2:'D1',3:'D1',4:'D2',5:'D1',6:'D3',7:'D3',8:'D2',9:'D4',10:'D5',11:'D4'};
+const SPEC_DIMS={aero:['D3','D4','D2','D2','D3','D4'],auto:['D4','D3','D4','D2','D3','D2'],med:['D4','D3','D4','D2','D3','D2'],oil:['D4','D3','D4','D3','D2','D2'],mold:['D4','D2','D2','D3','D4','D3'],heavy:['D3','D2','D2','D3','D4','D4'],job:['D2','D4','D2','D3','D3','D4']};
+function extraV(s){return [
+ ['D5',`¿Cómo aprende un operador nuevo a operar y ajustar ${s.pieza}?`,'Formación in-situ sobre la pieza activa, con instructor interno y evaluación práctica.','Acompañamiento informal de un compañero, sin evaluación.','Aprende solo observando, sin acompañamiento.','Pregunta al último operador contratado cómo aprendió.'],
+ ['D5','¿Qué tan homogénea es la ejecución entre turnos y operadores en la misma pieza?','Mismo método y resultado entre turnos, y se mide.','Diferencias moderadas que se corrigen al detectarlas.','Gran variación por operador (depende de «la maña»).','Compara el resultado de dos turnos en la misma pieza.'],
+ ['D5','¿Existen instructores internos y un programa de desarrollo y certificación del personal (EC / DC-3)?','Instructores formados y plan anual con constancias.','Capacitación ocasional, con o sin constancia.','Sin programa ni instructores.','Pide el plan de capacitación y las constancias del último año.']];}
+function buildQuestions(sec){
+  const s=SECTORS[sec];const out=[];
+  core(s).forEach((q,i)=>{if(KEEP[i])out.push([KEEP[i]].concat(q.slice(1)).concat([false]));});
+  SPEC[sec].forEach((q,i)=>out.push([SPEC_DIMS[sec][i]].concat(q.slice(1)).concat([true])));
+  extraV(s).forEach(q=>out.push(q.concat([false])));
+  out.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  return out.map((q,i)=>({id:'S'+String(i+1).padStart(2,'0'),dim:q[0],t:q[1],o:{A:q[2],B:q[3],C:q[4]},hint:q[5],spec:q[6]}));
+}
+/* Fase 1 · preguntas 3 a 7 (contexto, no puntúan) */
+const P1=[
+ {id:'P3',t:'Tipo de producción y mezcla del área diagnosticada',hint:'Elige lo que predomina en el área; la opción sugerida cambia según el sector.',o:{A:'Alta mezcla / bajo volumen (job shop).',B:'Producción en masa / celdas dedicadas (alto volumen, Tier 1).',C:'Refaccionamiento pesado y piezas únicas (mantenimiento).',D:'Prototipos y componentes de alta precisión (aeroespacial / médico).'},sug:{aero:'D',med:'D',auto:'B',oil:'C',heavy:'C',mold:'A',job:'A'}},
+ {id:'P4',t:'Nivel de estabilidad operativa',hint:'Pregunta cuántas veces se paró la línea y cuántas horas extra hubo en el último mes.',o:{A:'Inestable: paros frecuentes, scrap de inicio y dependencia de «la maña» del operador.',B:'Moderadamente estable: se cumple la entrega con muchas horas extra, retrabajos y desgaste acelerado de herramental.',C:'Controlado pero costoso: proceso repetible con costo por unidad (CPU) alto y subutilización de las máquinas CNC.'}},
+ {id:'P5',t:'Grado de documentación y estandarización',hint:'Pide una hoja de proceso real y compara con lo que ocurre en la máquina.',o:{A:'Nulo / empírico: ajustes y programas dependen de la memoria de cada turno.',B:'Básico: hay hojas de ruta y programas, pero no SOP ni control estandarizado de la física de corte (Vc, fn).',C:'Institucional: hojas de proceso definidas, pero falta auditoría y capacitación al pie de máquina.'}},
+ {id:'P6',t:'Gemba Walk · Preparación y montaje (setups)',hint:'Observa un cambio de pieza completo y cronométralo.',o:{A:'Setup impredecible (>3 h), ajuste a prueba y error en decalajes G54–G59 y cero pieza.',B:'Montajes rígidos, sin estandarizar el herramental ni preseteo fuera de máquina.',C:'Puesta a punto ágil (<45 min), pero con variabilidad en la primera pieza del lote.'}},
+ {id:'P7',t:'Gemba Walk · Dinámica de corte y herramental',hint:'Escucha la máquina, revisa la viruta, el desgaste de insertos y el acabado.',o:{A:'Vibración (chatter), rebabas excesivas y desgaste prematuro o fractura de insertos y fresas.',B:'Parámetros conservadores por temor a romper la herramienta o dañar el husillo.',C:'Desbaste eficiente, pero con problemas de evacuación de viruta, temperatura y control dimensional en acabados (GD&T).'}}
+];
+const METHODS={
+ EMP:{n:'Habilitación DUAL in-situ (SEP-CONOCER EC1744 / STPS DC-3)',causa:'Empirismo operativo y variabilidad entre turnos',mit:'Evita la capacitación teórica en aula que no se aplica en la máquina: se capacita directo sobre la pieza activa (referencia 75% práctica / 25% técnica aplicativa).',foco:'Cerrar la brecha de competencias y homogeneizar la ejecución entre turnos y operadores.',ent:['Matriz de competencias por puesto','Plan de habilitación al pie de máquina','Evaluación práctica y constancias DC-3 / SEP-CONOCER','Formación de instructores internos']},
+ SMED:{n:'Estandarización SMED adaptada a celdas CNC',causa:'Setups prolongados y cuellos de botella',mit:'Erradica los ajustes a ciegas y los paros no programados con checklists de origen, preseteo y dispositivos de sujeción rápida.',foco:'Reducir el tiempo de setup y liberar capacidad en el cuello de botella.',ent:['Línea base de setup cronometrada','Checklist de origen y de cambio','Preseteo de herramental fuera de máquina','Sujeción rápida estandarizada']},
+ CORTE:{n:'Ingeniería de Aplicaciones y Optimización de Física de Corte / CPU',causa:'Erosión del margen por scrap y desgaste de herramental',mit:'Elimina los parámetros empíricos: ajusta rigidez, evacuación de viruta y condiciones óptimas para maximizar la vida del filo.',foco:'Proteger el margen: bajar el costo por unidad y el consumo de herramental.',ent:['Tabla de parámetros por material','Estudio de vida de herramienta y CPU','Estrategia de refrigeración y evacuación de viruta','Plan de pruebas de corte']},
+ GDT:{n:'Control Dimensional GD&T (ISO/ANSI) y Metrología Preventiva',causa:'Rechazos por calidad y tolerancias complejas',mit:'Evita descubrir errores en la mesa de inspección final: control estadístico y verificación directa en el husillo.',foco:'Detectar la desviación en la máquina, no en la inspección final.',ent:['Interpretación de planos y datums por pieza crítica','Plan de control y verificación al pie de máquina','Estudio MSA/GRR y Cpk de características críticas','Reducción del scrap de arranque']}
+};
+
+const SC={A:3,B:2,C:1,D:null};
+const SRC={obs:'Observación directa',doc:'Evidencia documental',decl:'Declarado por el cliente'};
+const N1=5,N2=20,NT=25;
+const RETO_TYPES=['Costo por pieza','Capacidad','Calidad','Cumplimiento de entrega','Seguridad','Otro'];
+let S={step:0,p1:{},meta:{empresa:'',contacto:'',consultor:'Marco Antonio Soto',fecha:new Date().toISOString().slice(0,10),area:''},sector:'',qs:[],ans:{},reto:{texto:'',obs:'',tipo:'Costo por pieza',impacto:'',meta:'',links:null}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function save(){try{localStorage.setItem('recsi-gws',JSON.stringify(S));}catch(e){}}
+function load(){try{const j=localStorage.getItem('recsi-gws');if(j){const o=JSON.parse(j);if(o&&o.sector&&o.step>0){S=o;S.qs=buildQuestions(S.sector);S.p1=S.p1||{};return true;}}}catch(e){}return false;}
+function note(t,ok){const n=$('note');n.textContent=t;n.className='note '+(ok?'ok':'warn');n.style.display=t?'block':'none';}
+function status(a){if(!a||!a.l)return null;if(a.l==='D')return 'Hipótesis por validar';return a.src==='decl'?'Declarado no verificado':'Confirmado';}
+function score(q){const a=S.ans[q.id];return a&&a.l?SC[a.l]:null;}
+function compute(){
+  const sc=S.qs.map(q=>({q,s:score(q),a:S.ans[q.id]})).filter(x=>x.a&&x.a.l);
+  const num=sc.filter(x=>x.s!=null);
+  const idx=num.length?Math.round(num.reduce((t,x)=>t+x.s,0)/(3*num.length)*100):null;
+  const dims={};Object.keys(DIMS).forEach(d=>{const l=num.filter(x=>x.q.dim===d);dims[d]=l.length?Math.round(l.reduce((t,x)=>t+x.s,0)/(3*l.length)*100):null;});
+  const cnt={conf:0,decl:0,hip:0};sc.forEach(x=>{const st=status(x.a);if(st==='Confirmado')cnt.conf++;else if(st==='Hipótesis por validar')cnt.hip++;else cnt.decl++;});
+  return {idx,dims,cnt,num,sc};
+}
+function level(p){if(p==null)return 'Sin datos';return p<40?'Crítico':p<65?'En riesgo':p<85?'Estable':'Óptimo';}
+function linksSel(){if(S.reto.links)return S.reto.links;return S.qs.filter(q=>score(q)===1).slice(0,5).map(q=>q.id);}
+function retoRead(){
+  const ids=linksSel(),sc=ids.map(id=>S.ans[id]&&S.ans[id].l?SC[S.ans[id].l]:null).filter(x=>x!=null);
+  if(!ids.length||!sc.length)return {k:'hip',t:'Hipótesis por validar',d:'Ningún hallazgo medido respalda todavía el reto declarado; hay que verificarlo con datos en el gemba.'};
+  const m=Math.min.apply(null,sc);
+  if(m===1)return {k:'con',t:'Concordante',d:'Los hallazgos vinculados muestran brecha (respuesta C) alineada con el reto declarado.'};
+  if(m===2)return {k:'par',t:'Parcialmente concordante',d:'Los hallazgos vinculados muestran avance parcial (B); el reto es real pero no es la brecha más grave.'};
+  return {k:'dis',t:'Discrepancia',d:'Los hallazgos vinculados están en nivel A; el reto declarado no coincide con lo observado. Revisar si la causa está en otra área.'};
+}
+/* ---------- render ---------- */
+function render(){
+  const st=S.step;
+  $('bar').style.width=(st===0?0:Math.min(100,st/(NT+2)*100))+'%';
+  $('prog').textContent=st===0?'Encuadre':st<=N1?('Encuadre '+(st+2)+' de 7'):st<=NT?('Checklist '+(st-N1)+' de 20'):st===NT+1?'Trazabilidad del reto':'Resultado';
+  note('');
+  if(st===0)return renderStart();
+  if(st<=N1)return renderCtx(P1[st-1]);
+  if(st<=NT)return renderQ(S.qs[st-N1-1]);
+  if(st===NT+1)return renderReto();
+  return renderResult();
+}
+function renderStart(){
+  const m=S.meta;
+  $('main').innerHTML=`<h1>Diagnóstico Gemba Walk</h1><p class="sub">Metalmecánica · Encuadre de 7 preguntas y checklist de 20 preguntas por sector, con causa raíz y reporte.</p>
+  <div class="field"><label>Empresa</label><input id="f_empresa" value="${esc(m.empresa)}" placeholder="Nombre de la empresa"></div>
+  <div class="field"><label>Contacto y puesto</label><input id="f_contacto" value="${esc(m.contacto)}"></div>
+  <div class="field"><label>Área o planta recorrida</label><input id="f_area" value="${esc(m.area)}"></div>
+  <div class="row"><div class="field"><label>Consultor</label><input id="f_consultor" value="${esc(m.consultor)}"></div><div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${esc(m.fecha)}"></div></div>
+  <div class="field"><label>Pregunta 2 · ¿Cuál es tu máximo reto actualmente en tu área o departamento, el que quisieras eliminar como el máximo problema en tu empresa?</label><textarea id="f_reto" rows="3" placeholder="En palabras del cliente">${esc(S.reto.texto)}</textarea></div>
+  <h2>Pregunta 1 · Sector o nicho industrial a diagnosticar</h2><div class="sectors">${Object.keys(SECTORS).map(k=>`<button class="sec ${S.sector===k?'on':''}" data-s="${k}"><span>${SECTORS[k].i}</span>${esc(SECTORS[k].n)}</button>`).join('')}</div>
+  <button class="btn primary" id="go">Continuar al encuadre (preguntas 3 a 7) →</button>`;
+  document.querySelectorAll('.sec').forEach(b=>b.onclick=()=>{S.sector=b.dataset.s;readMeta();renderStart();});
+  $('go').onclick=()=>{readMeta();if(!S.meta.empresa.trim()){note('Escribe el nombre de la empresa.');return;}if(!S.sector){note('Elige el sector del cliente.');return;}if(!S.reto.texto.trim()){note('Registra el máximo reto en palabras del cliente.');return;}
+    S.qs=buildQuestions(S.sector);S.ans={};S.p1={};S.reto.links=null;S.step=1;save();render();window.scrollTo(0,0);};
+}
+function readMeta(){const rt=$('f_reto');if(rt)S.reto.texto=rt.value;['empresa','contacto','area','consultor','fecha'].forEach(k=>{const e=$('f_'+k);if(e)S.meta[k]=e.value;});}
+function renderQ(q){
+  const a=S.ans[q.id]||{l:'',src:'obs',ev:''};
+  $('main').innerHTML=`<div class="chips"><span class="chip">${esc(DIMS[q.dim].n)}</span><span class="chip alt">${esc(SECTORS[S.sector].n)}</span>${q.spec?'<span class="chip hot">Específica del sector</span>':''}</div>
+  <h1 class="q">${esc(q.t)}</h1>
+  <div class="hint">Qué observar: ${esc(q.hint)}</div>
+  <div class="opts">${['A','B','C'].map(l=>`<button class="opt ${a.l===l?'on':''}" data-l="${l}"><b>${l}</b><span>${esc(q.o[l])}</span></button>`).join('')}
+  <button class="opt d ${a.l==='D'?'on':''}" data-l="D"><b>D</b><span>No pude observarlo / sin evidencia (queda como hipótesis por validar)</span></button></div>
+  <div class="field"><label>Fuente</label><select id="src">${Object.keys(SRC).map(k=>`<option value="${k}" ${a.src===k?'selected':''}>${SRC[k]}</option>`).join('')}</select></div>
+  <div class="field"><label>Evidencia (dato, documento o lo que se vio)</label><textarea id="ev" rows="2" placeholder="Ej.: setup de 95 min cronometrado en la máquina 3">${esc(a.ev)}</textarea></div>
+  <div class="nav"><button class="btn" id="back">← Atrás</button><button class="btn primary" id="next">${S.step===NT?'Trazabilidad del reto →':'Siguiente →'}</button></div>`;
+  const cur=()=>{S.ans[q.id]=S.ans[q.id]||{l:'',src:'obs',ev:''};return S.ans[q.id];};
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur().l=b.dataset.l;save();document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));});
+  $('src').onchange=e=>{cur().src=e.target.value;save();};
+  $('ev').oninput=e=>{cur().ev=e.target.value;save();};
+  $('back').onclick=()=>{S.step--;save();render();window.scrollTo(0,0);};
+  $('next').onclick=()=>{const x=S.ans[q.id];if(!x||!x.l){note('Elige una opción (A, B, C o D) para continuar.');return;}S.step++;save();render();window.scrollTo(0,0);};
+}
+function renderCtx(q){
+  const a=S.p1[q.id]||{l:'',ev:''},sug=q.sug&&q.sug[S.sector];
+  const ks=Object.keys(q.o);
+  $('main').innerHTML=`<div class="chips"><span class="chip">${q.id==='P6'||q.id==='P7'?'Gemba Walk en piso':'Encuadre'}</span><span class="chip alt">${esc(SECTORS[S.sector].n)}</span></div>
+  <h1 class="q">${esc(q.t)}</h1><div class="hint">${esc(q.hint)}</div>
+  <div class="opts">${ks.map(l=>`<button class="opt ${a.l===l?'on':''}" data-l="${l}"><b>${l}</b><span>${esc(q.o[l])}${sug===l?' <em>(típica del sector)</em>':''}</span></button>`).join('')}</div>
+  <div class="field"><label>Evidencia u observación</label><textarea id="ev" rows="2">${esc(a.ev)}</textarea></div>
+  <div class="nav"><button class="btn" id="back">← Atrás</button><button class="btn primary" id="next">Siguiente →</button></div>`;
+  const cur=()=>{S.p1[q.id]=S.p1[q.id]||{l:'',ev:''};return S.p1[q.id];};
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur().l=b.dataset.l;save();document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));});
+  $('ev').oninput=e=>{cur().ev=e.target.value;save();};
+  $('back').onclick=()=>{S.step--;save();render();window.scrollTo(0,0);};
+  $('next').onclick=()=>{const x=S.p1[q.id];if(!x||!x.l){note('Elige una opción para continuar.');return;}S.step++;save();render();window.scrollTo(0,0);};
+}
+function renderReto(){
+  const r=S.reto,sel=linksSel();
+  $('main').innerHTML=`<div class="chips"><span class="chip hot">Pregunta abierta · Gemba Walk</span></div>
+  <h1 class="q">Máximo reto del cliente: validar su impacto en costo por pieza, capacidad, calidad o entrega</h1>
+  <div class="hint">Confirma o ajusta el reto con lo que se observó en el piso y vincula las preguntas que lo explican.</div>
+  <div class="field"><label>Reto según el cliente (textual)</label><textarea id="r_t" rows="3">${esc(r.texto)}</textarea></div>
+  <div class="field"><label>Lo observado en el gemba que lo confirma o lo contradice</label><textarea id="r_o" rows="3">${esc(r.obs)}</textarea></div>
+  <div class="row"><div class="field"><label>Tipo de impacto principal</label><select id="r_ty">${RETO_TYPES.map(t=>`<option ${r.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="field"><label>Impacto estimado</label><input id="r_i" value="${esc(r.impacto)}" placeholder="Ej.: 30 h/mes de máquina parada"></div></div>
+  <div class="field"><label>Meta que desea el cliente</label><input id="r_m" value="${esc(r.meta)}" placeholder="Ej.: reducir setup de 90 a 45 min"></div>
+  <h2>Trazabilidad: ¿qué preguntas explican este reto?</h2><p class="sub">Se sugieren las respuestas C. Ajusta marcando o desmarcando.</p>
+  <div class="links">${S.qs.map(q=>{const a=S.ans[q.id];return `<label class="lk"><input type="checkbox" value="${q.id}" ${sel.includes(q.id)?'checked':''}><span><b>${q.id}</b> ${esc(DIMS[q.dim].n)} · respuesta ${a&&a.l?a.l:'—'}</span></label>`;}).join('')}</div>
+  <div class="nav"><button class="btn" id="back">← Atrás</button><button class="btn primary" id="fin">Ver resultado y reporte →</button></div>`;
+  const rd=()=>{r.texto=$('r_t').value;r.obs=$('r_o').value;r.tipo=$('r_ty').value;r.impacto=$('r_i').value;r.meta=$('r_m').value;r.links=[...document.querySelectorAll('.lk input:checked')].map(i=>i.value);save();};
+  document.querySelectorAll('#main input,#main textarea,#main select').forEach(e=>e.addEventListener('input',rd));
+  document.querySelectorAll('.lk input').forEach(e=>e.addEventListener('change',rd));
+  $('back').onclick=()=>{rd();S.step--;save();render();};
+  $('fin').onclick=()=>{rd();if(!r.texto.trim()){note('Registra el reto en palabras del cliente.');return;}S.step++;save();render();window.scrollTo(0,0);};
+}
+/* ---------- causa raíz (Fase 3) ---------- */
+function causes(c){
+  const g=d=>c.dims[d]==null?0:(100-c.dims[d])/10;
+  const sig={EMP:0,SMED:0,CORTE:0,GDT:0},p=S.p1;
+  const add=(k,v)=>{sig[k]+=v;};
+  const l=id=>p[id]&&p[id].l;
+  if(l('P4')==='A')add('EMP',2);if(l('P4')==='B'){add('EMP',1);add('CORTE',1);}if(l('P4')==='C')add('CORTE',1);
+  if(l('P5')==='A')add('EMP',2);if(l('P5')==='B'){add('EMP',1);add('CORTE',1);}if(l('P5')==='C')add('EMP',1);
+  if(l('P6')==='A'||l('P6')==='B')add('SMED',2);if(l('P6')==='C')add('GDT',1);
+  if(l('P7')==='A')add('CORTE',2);if(l('P7')==='B')add('CORTE',1);if(l('P7')==='C'){add('GDT',1);add('CORTE',1);}
+  const base={SMED:g('D1'),CORTE:g('D2'),GDT:g('D3'),EMP:(g('D4')+g('D5'))/2};
+  const r=Object.keys(base).map(k=>({k,v:Math.round((base[k]+sig[k]*1.5)*10)/10,sig:sig[k],gap:Math.round(base[k]*10)/10})).sort((x,y)=>y.v-x.v);
+  return r;
+}
+function riesgo(idx){return idx==null?'Sin datos':idx<50?'Alto':idx<75?'Medio':'Bajo';}
+function waText(){
+  const c=compute(),cs=causes(c),m=METHODS[cs[0].k],sec=SECTORS[S.sector];
+  const reto=S.reto.texto.length>170?S.reto.texto.slice(0,167)+'…':S.reto.texto;
+  return '🚨 *DIAGNÓSTICO DE CONSULTORÍA CNC & MANUFACTURA*\n🏢 *Empresa:* '+S.meta.empresa+'\n🏭 *Sector:* '+sec.n+'\n🎯 *Reto Principal:* '+reto+'\n\n📊 *Hallazgos Clave (Gemba Walk):*\n• Índice de madurez: '+(c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')')+'\n• Causa Raíz Detectada: '+m.causa+'\n• Nivel de Riesgo Operativo: '+riesgo(c.idx)+'\n\n💡 *Propuesta de Intervención Recomendada:*\n• *Metodología:* '+m.n+'\n• *Enfoque:* '+m.foco+'\n• *Beneficio Clave (meta de referencia, por validar con línea base):* reducción de scrap de arranque de 20%-35% y setups <45 min.\n\n📄 *Informe Completo:* PDF adjunto para revisión de Dirección / Operaciones.\n🤝 *Siguiente Paso:* Coordinar Gemba Walk de confirmación presencial sin costo.';
+}
+/* ---------- reporte (modelo de bloques) ---------- */
+function reportModel(){
+  const c=compute(),sec=SECTORS[S.sector],rr=retoRead(),ids=linksSel(),cs=causes(c),m=METHODS[cs[0].k];
+  const dl=Object.keys(c.dims).filter(d=>c.dims[d]!=null).sort((a,b)=>c.dims[a]-c.dims[b]);
+  const weak=dl.slice(0,2),strong=dl[dl.length-1];
+  const gaps=c.num.slice().sort((a,b)=>a.s-b.s).filter(x=>x.s<3).slice(0,6);
+  const hips=c.sc.filter(x=>x.a.l==='D');
+  const P=id=>{const q=P1.find(x=>x.id===id),a=S.p1[id];return a&&a.l?q.o[a.l]:'sin respuesta';};
+  const B=[];
+  B.push({h:'1. Resumen ejecutivo y perfil del diagnóstico',p:[
+   `${S.meta.empresa}${S.meta.area?' · '+S.meta.area:''} · Sector: ${sec.n} (referencia: ${sec.norma}).`,
+   `Reto principal según el cliente: «${S.reto.texto}».`,
+   `Índice de madurez operativa: ${c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')'} · Riesgo operativo: ${riesgo(c.idx)}. Respuestas: ${c.cnt.conf} confirmadas, ${c.cnt.decl} declaradas sin verificar, ${c.cnt.hip} hipótesis por validar.`,
+   weak.length?`Mayor brecha: ${weak.map(d=>DIMS[d].n+' ('+c.dims[d]+'%)').join(' y ')}. Dimensión más sólida: ${DIMS[strong].n} (${c.dims[strong]}%).`:'Sin suficientes respuestas medidas para priorizar dimensiones.']});
+  B.push({h:'2. Diagnóstico de causa raíz y síntomas críticos',p:[
+   `Causa raíz dominante: ${m.causa}.`,
+   `Encuadre: producción — ${P('P3')} Estabilidad — ${P('P4')} Documentación — ${P('P5')}`,
+   `Gemba Walk: setups — ${P('P6')} Corte — ${P('P7')}`,
+   'Ponderación de causas (brecha del checklist + señales del Gemba; mayor = más probable):'],
+   ul:cs.map(x=>`${METHODS[x.k].causa}: ${x.v} (brecha ${x.gap}, señales ${x.sig})`)});
+  B.push({h:'2.1 Reto operativo y concordancia',p:[
+   S.reto.obs?`Observado en el gemba: ${S.reto.obs}`:'Observado en el gemba: sin registro.',
+   `Impacto principal: ${S.reto.tipo}${S.reto.impacto?' · '+S.reto.impacto:''}${S.reto.meta?' · Meta: '+S.reto.meta:''}.`,
+   `Preguntas vinculadas: ${ids.length?ids.join(', '):'ninguna'}. Resultado: ${rr.t}. ${rr.d}`]});
+  B.push({h:'2.2 Matriz de hallazgos del checklist (trazabilidad)',table:{head:['ID','Dimensión','Respuesta','Fuente','Estatus','Evidencia'],rows:S.qs.map(q=>{const a=S.ans[q.id]||{};return [q.id,DIMS[q.dim].n,a.l?(a.l==='D'?'D · sin evidencia':a.l+' · '+q.o[a.l]):'—',a.l&&a.l!=='D'?SRC[a.src]:'—',status(a)||'—',a.ev||'—'];})}});
+  B.push({h:'3. Propuesta de intervención técnica',p:[
+   `Enfoque: ${m.foco}`,
+   `Alcance: Fase 1 línea base y Gemba de confirmación (días 1–30); Fase 2 intervención al pie de máquina (días 31–60); Fase 3 estandarización y sostenimiento (días 61–90). Las horas de acompañamiento in-situ se definen con la línea base y el alcance acordado.`,
+   `Propuesta de valor: ${m.n}. ${m.mit}`,
+   'Entregables metodológicos:'],ul:m.ent.concat(weak.slice(0,2).map(d=>DIMS[d].fix))});
+  B.push({h:'4. Matriz de beneficios y prioridad de solución',p:['Las cifras son metas de referencia a validar con la línea base del cliente; no son una garantía de resultado.'],
+   ul:[
+   'Prioridad 1 (corto plazo): reducir el scrap de arranque (meta de referencia 20%–35%) y eliminar los paros por setup.',
+   'Prioridad 2 (mediano plazo): optimizar el CPU, proteger el herramental y estandarizar SOP entre turnos.',
+   'Prioridad 3 (largo plazo): emitir constancias oficiales (STPS DC-3 / SEP-CONOCER) y formar instructores internos.']
+   .concat(gaps.length?['Brechas medidas a atender primero: '+gaps.map(x=>x.q.id+' ('+DIMS[x.q.dim].n.split('. ')[1]+')').join('; ')+'.']:[])
+   .concat(hips.length?['Hipótesis por validar en el gemba de confirmación: '+hips.map(x=>x.q.id).join(', ')+'.']:[])});
+  B.push({h:'5. Siguiente paso',p:['Coordinar el Gemba Walk de confirmación presencial, validar la línea base de los indicadores del reto y acordar el alcance de la fase 1 con el responsable del área.']});
+  return {B,c};
+}
+function bHTML(B){return B.map(b=>`<h2>${esc(b.h)}</h2>`+(b.p?b.p.map(x=>`<p>${esc(x)}</p>`).join(''):'')+(b.ul?`<ul>${b.ul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(b.p2?`<p>${esc(b.p2)}</p>`:'')+(b.table?`<table class="p-table"><thead><tr>${b.table.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')).join('');}
+function metaHTML(){const m=S.meta;return `<table class="p-meta"><tr><td><b>Empresa</b></td><td>${esc(m.empresa)}</td><td><b>Fecha</b></td><td>${esc(m.fecha)}</td></tr><tr><td><b>Contacto</b></td><td>${esc(m.contacto||'—')}</td><td><b>Consultor</b></td><td>${esc(m.consultor)}</td></tr><tr><td><b>Sector</b></td><td>${esc(SECTORS[S.sector].n)}</td><td><b>Área</b></td><td>${esc(m.area||'—')}</td></tr></table>`;}
+function buildPrintHTML(){const r=reportModel();return `<div class="p-eyebrow">RECSI CNC · Red Especializada y Certificada en Servicios de Ingeniería CNC</div><h1>Diagnóstico Gemba Walk · ${esc(SECTORS[S.sector].n)}</h1>${metaHTML()}${bHTML(r.B)}<div class="p-footer">RECSI CNC · Diagnóstico de consultoría. Los beneficios son hipótesis a validar con datos del cliente; este documento no sustituye una auditoría de cumplimiento.</div>`;}
+function reportText(){const r=reportModel();let t='DIAGNÓSTICO GEMBA WALK · RECSI CNC\n'+S.meta.empresa+' · '+SECTORS[S.sector].n+' · '+S.meta.fecha+'\n\n';r.B.forEach(b=>{t+=b.h.toUpperCase()+'\n';(b.p||[]).forEach(x=>t+=x+'\n');(b.ul||[]).forEach(x=>t+='• '+x+'\n');if(b.p2)t+=b.p2+'\n';if(b.table)b.table.rows.forEach(r=>t+=r[0]+' | '+r[2]+' | '+r[4]+'\n');t+='\n';});return t;}
+function renderResult(){
+  const r=reportModel(),c=r.c;
+  $('main').innerHTML=`<div class="score"><div class="big">${c.idx==null?'—':c.idx}<small>/100</small></div><div><b>${level(c.idx)}</b><br><span class="sub">${esc(S.meta.empresa)} · ${esc(SECTORS[S.sector].n)}</span></div></div>
+  <div class="dimbars">${Object.keys(DIMS).map(d=>`<div class="db"><span>${DIMS[d].n}</span><div class="tr"><i style="width:${c.dims[d]||0}%"></i></div><b>${c.dims[d]==null?'—':c.dims[d]+'%'}</b></div>`).join('')}</div>
+  <div class="actions"><button class="btn primary" id="sh">Compartir PDF por WhatsApp →</button><button class="btn" id="dl">Descargar PDF</button><button class="btn" id="cp">Copiar reporte completo</button><button class="btn" id="wc">Copiar resumen para WhatsApp</button><a class="btn" id="wa" target="_blank" rel="noopener">Abrir WhatsApp con el resumen</a></div>
+  <p class="sub">En el celular se abre el menú de compartir (elige WhatsApp). En computadora el PDF se descarga para adjuntarlo.</p>
+  <div class="report">${metaHTML()}${bHTML(r.B)}</div>
+  <div class="nav"><button class="btn" id="back">← Editar respuestas</button><button class="btn" id="new">Nuevo diagnóstico</button></div>`;
+  $('wa').href='https://wa.me/?text='+encodeURIComponent(waText());$('wc').onclick=async()=>{try{await navigator.clipboard.writeText(waText());note('Resumen copiado. Pégalo en WhatsApp.',true);}catch(e){note('No se pudo copiar automáticamente.');}};$('sh').onclick=sharePdf;$('dl').onclick=downloadPdfFile;
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(reportText());note('Reporte copiado. Pégalo en WhatsApp o correo.',true);}catch(e){note('No se pudo copiar automáticamente.');}};
+  $('back').onclick=()=>{S.step=NT+1;save();render();};
+  $('new').onclick=()=>{if(confirm('¿Borrar este diagnóstico y empezar uno nuevo?')){try{localStorage.removeItem('recsi-gws');}catch(e){}location.reload();}};
+}
+/* ---------- PDF ---------- */
+function pdfFileName(){const e=(S.meta.empresa||'diagnostico').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');return 'Gemba-Walk-RECSI-CNC-'+e+'.pdf';}
+function makePdfBlob(){return new Promise(function(res,rej){if(typeof html2pdf==='undefined'){rej(new Error('html2pdf no cargó'));return;}
+  const el=document.createElement('div');el.className='pdf-doc';el.innerHTML=buildPrintHTML();
+  html2pdf().set({margin:[10,10,12,10],filename:pdfFileName(),image:{type:'jpeg',quality:0.95},html2canvas:{scale:1.6,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['li','tr','h2','h3']}}).from(el).outputPdf('blob').then(res).catch(rej);});}
+function savePdf(b,n){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},4000);}
+async function sharePdf(){note('Generando el PDF, espera unos segundos…',true);
+  try{const b=await makePdfBlob(),n=pdfFileName(),f=new File([b],n,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Diagnóstico Gemba Walk RECSI CNC',text:waText()});note('PDF listo. Elige WhatsApp en el menú para enviarlo.',true);}
+    else{savePdf(b,n);note('El PDF se descargó en este equipo. Adjúntalo en WhatsApp (web o app) o en el correo.',false);}
+  }catch(e){if(e&&e.name==='AbortError')return;note('No se pudo generar el PDF. Usa "Copiar reporte completo" y pégalo en WhatsApp.',false);}}
+async function downloadPdfFile(){note('Generando el PDF, espera unos segundos…',true);try{savePdf(await makePdfBlob(),pdfFileName());note('PDF descargado.',true);}catch(e){note('No se pudo generar el PDF. Usa "Copiar reporte completo".',false);}}
+load();render();
+
+</script></body></html>

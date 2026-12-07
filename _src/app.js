@@ -1,0 +1,197 @@
+const SC={A:3,B:2,C:1,D:null};
+const SRC={obs:'Observación directa',doc:'Evidencia documental',decl:'Declarado por el cliente'};
+const N1=5,N2=20,NT=25;
+const RETO_TYPES=['Costo por pieza','Capacidad','Calidad','Cumplimiento de entrega','Seguridad','Otro'];
+let S={step:0,p1:{},meta:{empresa:'',contacto:'',consultor:'Marco Antonio Soto',fecha:new Date().toISOString().slice(0,10),area:''},sector:'',qs:[],ans:{},reto:{texto:'',obs:'',tipo:'Costo por pieza',impacto:'',meta:'',links:null}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function save(){try{localStorage.setItem('recsi-gws',JSON.stringify(S));}catch(e){}}
+function load(){try{const j=localStorage.getItem('recsi-gws');if(j){const o=JSON.parse(j);if(o&&o.sector&&o.step>0){S=o;S.qs=buildQuestions(S.sector);S.p1=S.p1||{};return true;}}}catch(e){}return false;}
+function note(t,ok){const n=$('note');n.textContent=t;n.className='note '+(ok?'ok':'warn');n.style.display=t?'block':'none';}
+function status(a){if(!a||!a.l)return null;if(a.l==='D')return 'Hipótesis por validar';return a.src==='decl'?'Declarado no verificado':'Confirmado';}
+function score(q){const a=S.ans[q.id];return a&&a.l?SC[a.l]:null;}
+function compute(){
+  const sc=S.qs.map(q=>({q,s:score(q),a:S.ans[q.id]})).filter(x=>x.a&&x.a.l);
+  const num=sc.filter(x=>x.s!=null);
+  const idx=num.length?Math.round(num.reduce((t,x)=>t+x.s,0)/(3*num.length)*100):null;
+  const dims={};Object.keys(DIMS).forEach(d=>{const l=num.filter(x=>x.q.dim===d);dims[d]=l.length?Math.round(l.reduce((t,x)=>t+x.s,0)/(3*l.length)*100):null;});
+  const cnt={conf:0,decl:0,hip:0};sc.forEach(x=>{const st=status(x.a);if(st==='Confirmado')cnt.conf++;else if(st==='Hipótesis por validar')cnt.hip++;else cnt.decl++;});
+  return {idx,dims,cnt,num,sc};
+}
+function level(p){if(p==null)return 'Sin datos';return p<40?'Crítico':p<65?'En riesgo':p<85?'Estable':'Óptimo';}
+function linksSel(){if(S.reto.links)return S.reto.links;return S.qs.filter(q=>score(q)===1).slice(0,5).map(q=>q.id);}
+function retoRead(){
+  const ids=linksSel(),sc=ids.map(id=>S.ans[id]&&S.ans[id].l?SC[S.ans[id].l]:null).filter(x=>x!=null);
+  if(!ids.length||!sc.length)return {k:'hip',t:'Hipótesis por validar',d:'Ningún hallazgo medido respalda todavía el reto declarado; hay que verificarlo con datos en el gemba.'};
+  const m=Math.min.apply(null,sc);
+  if(m===1)return {k:'con',t:'Concordante',d:'Los hallazgos vinculados muestran brecha (respuesta C) alineada con el reto declarado.'};
+  if(m===2)return {k:'par',t:'Parcialmente concordante',d:'Los hallazgos vinculados muestran avance parcial (B); el reto es real pero no es la brecha más grave.'};
+  return {k:'dis',t:'Discrepancia',d:'Los hallazgos vinculados están en nivel A; el reto declarado no coincide con lo observado. Revisar si la causa está en otra área.'};
+}
+/* ---------- render ---------- */
+function render(){
+  const st=S.step;
+  $('bar').style.width=(st===0?0:Math.min(100,st/(NT+2)*100))+'%';
+  $('prog').textContent=st===0?'Encuadre':st<=N1?('Encuadre '+(st+2)+' de 7'):st<=NT?('Checklist '+(st-N1)+' de 20'):st===NT+1?'Trazabilidad del reto':'Resultado';
+  note('');
+  if(st===0)return renderStart();
+  if(st<=N1)return renderCtx(P1[st-1]);
+  if(st<=NT)return renderQ(S.qs[st-N1-1]);
+  if(st===NT+1)return renderReto();
+  return renderResult();
+}
+function renderStart(){
+  const m=S.meta;
+  $('main').innerHTML=`<h1>Diagnóstico Gemba Walk</h1><p class="sub">Metalmecánica · Encuadre de 7 preguntas y checklist de 20 preguntas por sector, con causa raíz y reporte.</p>
+  <div class="field"><label>Empresa</label><input id="f_empresa" value="${esc(m.empresa)}" placeholder="Nombre de la empresa"></div>
+  <div class="field"><label>Contacto y puesto</label><input id="f_contacto" value="${esc(m.contacto)}"></div>
+  <div class="field"><label>Área o planta recorrida</label><input id="f_area" value="${esc(m.area)}"></div>
+  <div class="row"><div class="field"><label>Consultor</label><input id="f_consultor" value="${esc(m.consultor)}"></div><div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${esc(m.fecha)}"></div></div>
+  <div class="field"><label>Pregunta 2 · ¿Cuál es tu máximo reto actualmente en tu área o departamento, el que quisieras eliminar como el máximo problema en tu empresa?</label><textarea id="f_reto" rows="3" placeholder="En palabras del cliente">${esc(S.reto.texto)}</textarea></div>
+  <h2>Pregunta 1 · Sector o nicho industrial a diagnosticar</h2><div class="sectors">${Object.keys(SECTORS).map(k=>`<button class="sec ${S.sector===k?'on':''}" data-s="${k}"><span>${SECTORS[k].i}</span>${esc(SECTORS[k].n)}</button>`).join('')}</div>
+  <button class="btn primary" id="go">Continuar al encuadre (preguntas 3 a 7) →</button>`;
+  document.querySelectorAll('.sec').forEach(b=>b.onclick=()=>{S.sector=b.dataset.s;readMeta();renderStart();});
+  $('go').onclick=()=>{readMeta();if(!S.meta.empresa.trim()){note('Escribe el nombre de la empresa.');return;}if(!S.sector){note('Elige el sector del cliente.');return;}if(!S.reto.texto.trim()){note('Registra el máximo reto en palabras del cliente.');return;}
+    S.qs=buildQuestions(S.sector);S.ans={};S.p1={};S.reto.links=null;S.step=1;save();render();window.scrollTo(0,0);};
+}
+function readMeta(){const rt=$('f_reto');if(rt)S.reto.texto=rt.value;['empresa','contacto','area','consultor','fecha'].forEach(k=>{const e=$('f_'+k);if(e)S.meta[k]=e.value;});}
+function renderQ(q){
+  const a=S.ans[q.id]||{l:'',src:'obs',ev:''};
+  $('main').innerHTML=`<div class="chips"><span class="chip">${esc(DIMS[q.dim].n)}</span><span class="chip alt">${esc(SECTORS[S.sector].n)}</span>${q.spec?'<span class="chip hot">Específica del sector</span>':''}</div>
+  <h1 class="q">${esc(q.t)}</h1>
+  <div class="hint">Qué observar: ${esc(q.hint)}</div>
+  <div class="opts">${['A','B','C'].map(l=>`<button class="opt ${a.l===l?'on':''}" data-l="${l}"><b>${l}</b><span>${esc(q.o[l])}</span></button>`).join('')}
+  <button class="opt d ${a.l==='D'?'on':''}" data-l="D"><b>D</b><span>No pude observarlo / sin evidencia (queda como hipótesis por validar)</span></button></div>
+  <div class="field"><label>Fuente</label><select id="src">${Object.keys(SRC).map(k=>`<option value="${k}" ${a.src===k?'selected':''}>${SRC[k]}</option>`).join('')}</select></div>
+  <div class="field"><label>Evidencia (dato, documento o lo que se vio)</label><textarea id="ev" rows="2" placeholder="Ej.: setup de 95 min cronometrado en la máquina 3">${esc(a.ev)}</textarea></div>
+  <div class="nav"><button class="btn" id="back">← Atrás</button><button class="btn primary" id="next">${S.step===NT?'Trazabilidad del reto →':'Siguiente →'}</button></div>`;
+  const cur=()=>{S.ans[q.id]=S.ans[q.id]||{l:'',src:'obs',ev:''};return S.ans[q.id];};
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur().l=b.dataset.l;save();document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));});
+  $('src').onchange=e=>{cur().src=e.target.value;save();};
+  $('ev').oninput=e=>{cur().ev=e.target.value;save();};
+  $('back').onclick=()=>{S.step--;save();render();window.scrollTo(0,0);};
+  $('next').onclick=()=>{const x=S.ans[q.id];if(!x||!x.l){note('Elige una opción (A, B, C o D) para continuar.');return;}S.step++;save();render();window.scrollTo(0,0);};
+}
+function renderCtx(q){
+  const a=S.p1[q.id]||{l:'',ev:''},sug=q.sug&&q.sug[S.sector];
+  const ks=Object.keys(q.o);
+  $('main').innerHTML=`<div class="chips"><span class="chip">${q.id==='P6'||q.id==='P7'?'Gemba Walk en piso':'Encuadre'}</span><span class="chip alt">${esc(SECTORS[S.sector].n)}</span></div>
+  <h1 class="q">${esc(q.t)}</h1><div class="hint">${esc(q.hint)}</div>
+  <div class="opts">${ks.map(l=>`<button class="opt ${a.l===l?'on':''}" data-l="${l}"><b>${l}</b><span>${esc(q.o[l])}${sug===l?' <em>(típica del sector)</em>':''}</span></button>`).join('')}</div>
+  <div class="field"><label>Evidencia u observación</label><textarea id="ev" rows="2">${esc(a.ev)}</textarea></div>
+  <div class="nav"><button class="btn" id="back">← Atrás</button><button class="btn primary" id="next">Siguiente →</button></div>`;
+  const cur=()=>{S.p1[q.id]=S.p1[q.id]||{l:'',ev:''};return S.p1[q.id];};
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{cur().l=b.dataset.l;save();document.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));});
+  $('ev').oninput=e=>{cur().ev=e.target.value;save();};
+  $('back').onclick=()=>{S.step--;save();render();window.scrollTo(0,0);};
+  $('next').onclick=()=>{const x=S.p1[q.id];if(!x||!x.l){note('Elige una opción para continuar.');return;}S.step++;save();render();window.scrollTo(0,0);};
+}
+function renderReto(){
+  const r=S.reto,sel=linksSel();
+  $('main').innerHTML=`<div class="chips"><span class="chip hot">Pregunta abierta · Gemba Walk</span></div>
+  <h1 class="q">Máximo reto del cliente: validar su impacto en costo por pieza, capacidad, calidad o entrega</h1>
+  <div class="hint">Confirma o ajusta el reto con lo que se observó en el piso y vincula las preguntas que lo explican.</div>
+  <div class="field"><label>Reto según el cliente (textual)</label><textarea id="r_t" rows="3">${esc(r.texto)}</textarea></div>
+  <div class="field"><label>Lo observado en el gemba que lo confirma o lo contradice</label><textarea id="r_o" rows="3">${esc(r.obs)}</textarea></div>
+  <div class="row"><div class="field"><label>Tipo de impacto principal</label><select id="r_ty">${RETO_TYPES.map(t=>`<option ${r.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="field"><label>Impacto estimado</label><input id="r_i" value="${esc(r.impacto)}" placeholder="Ej.: 30 h/mes de máquina parada"></div></div>
+  <div class="field"><label>Meta que desea el cliente</label><input id="r_m" value="${esc(r.meta)}" placeholder="Ej.: reducir setup de 90 a 45 min"></div>
+  <h2>Trazabilidad: ¿qué preguntas explican este reto?</h2><p class="sub">Se sugieren las respuestas C. Ajusta marcando o desmarcando.</p>
+  <div class="links">${S.qs.map(q=>{const a=S.ans[q.id];return `<label class="lk"><input type="checkbox" value="${q.id}" ${sel.includes(q.id)?'checked':''}><span><b>${q.id}</b> ${esc(DIMS[q.dim].n)} · respuesta ${a&&a.l?a.l:'—'}</span></label>`;}).join('')}</div>
+  <div class="nav"><button class="btn" id="back">← Atrás</button><button class="btn primary" id="fin">Ver resultado y reporte →</button></div>`;
+  const rd=()=>{r.texto=$('r_t').value;r.obs=$('r_o').value;r.tipo=$('r_ty').value;r.impacto=$('r_i').value;r.meta=$('r_m').value;r.links=[...document.querySelectorAll('.lk input:checked')].map(i=>i.value);save();};
+  document.querySelectorAll('#main input,#main textarea,#main select').forEach(e=>e.addEventListener('input',rd));
+  document.querySelectorAll('.lk input').forEach(e=>e.addEventListener('change',rd));
+  $('back').onclick=()=>{rd();S.step--;save();render();};
+  $('fin').onclick=()=>{rd();if(!r.texto.trim()){note('Registra el reto en palabras del cliente.');return;}S.step++;save();render();window.scrollTo(0,0);};
+}
+/* ---------- causa raíz (Fase 3) ---------- */
+function causes(c){
+  const g=d=>c.dims[d]==null?0:(100-c.dims[d])/10;
+  const sig={EMP:0,SMED:0,CORTE:0,GDT:0},p=S.p1;
+  const add=(k,v)=>{sig[k]+=v;};
+  const l=id=>p[id]&&p[id].l;
+  if(l('P4')==='A')add('EMP',2);if(l('P4')==='B'){add('EMP',1);add('CORTE',1);}if(l('P4')==='C')add('CORTE',1);
+  if(l('P5')==='A')add('EMP',2);if(l('P5')==='B'){add('EMP',1);add('CORTE',1);}if(l('P5')==='C')add('EMP',1);
+  if(l('P6')==='A'||l('P6')==='B')add('SMED',2);if(l('P6')==='C')add('GDT',1);
+  if(l('P7')==='A')add('CORTE',2);if(l('P7')==='B')add('CORTE',1);if(l('P7')==='C'){add('GDT',1);add('CORTE',1);}
+  const base={SMED:g('D1'),CORTE:g('D2'),GDT:g('D3'),EMP:(g('D4')+g('D5'))/2};
+  const r=Object.keys(base).map(k=>({k,v:Math.round((base[k]+sig[k]*1.5)*10)/10,sig:sig[k],gap:Math.round(base[k]*10)/10})).sort((x,y)=>y.v-x.v);
+  return r;
+}
+function riesgo(idx){return idx==null?'Sin datos':idx<50?'Alto':idx<75?'Medio':'Bajo';}
+function waText(){
+  const c=compute(),cs=causes(c),m=METHODS[cs[0].k],sec=SECTORS[S.sector];
+  const reto=S.reto.texto.length>170?S.reto.texto.slice(0,167)+'…':S.reto.texto;
+  return '🚨 *DIAGNÓSTICO DE CONSULTORÍA CNC & MANUFACTURA*\n🏢 *Empresa:* '+S.meta.empresa+'\n🏭 *Sector:* '+sec.n+'\n🎯 *Reto Principal:* '+reto+'\n\n📊 *Hallazgos Clave (Gemba Walk):*\n• Índice de madurez: '+(c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')')+'\n• Causa Raíz Detectada: '+m.causa+'\n• Nivel de Riesgo Operativo: '+riesgo(c.idx)+'\n\n💡 *Propuesta de Intervención Recomendada:*\n• *Metodología:* '+m.n+'\n• *Enfoque:* '+m.foco+'\n• *Beneficio Clave (meta de referencia, por validar con línea base):* reducción de scrap de arranque de 20%-35% y setups <45 min.\n\n📄 *Informe Completo:* PDF adjunto para revisión de Dirección / Operaciones.\n🤝 *Siguiente Paso:* Coordinar Gemba Walk de confirmación presencial sin costo.';
+}
+/* ---------- reporte (modelo de bloques) ---------- */
+function reportModel(){
+  const c=compute(),sec=SECTORS[S.sector],rr=retoRead(),ids=linksSel(),cs=causes(c),m=METHODS[cs[0].k];
+  const dl=Object.keys(c.dims).filter(d=>c.dims[d]!=null).sort((a,b)=>c.dims[a]-c.dims[b]);
+  const weak=dl.slice(0,2),strong=dl[dl.length-1];
+  const gaps=c.num.slice().sort((a,b)=>a.s-b.s).filter(x=>x.s<3).slice(0,6);
+  const hips=c.sc.filter(x=>x.a.l==='D');
+  const P=id=>{const q=P1.find(x=>x.id===id),a=S.p1[id];return a&&a.l?q.o[a.l]:'sin respuesta';};
+  const B=[];
+  B.push({h:'1. Resumen ejecutivo y perfil del diagnóstico',p:[
+   `${S.meta.empresa}${S.meta.area?' · '+S.meta.area:''} · Sector: ${sec.n} (referencia: ${sec.norma}).`,
+   `Reto principal según el cliente: «${S.reto.texto}».`,
+   `Índice de madurez operativa: ${c.idx==null?'sin datos':c.idx+'/100 ('+level(c.idx)+')'} · Riesgo operativo: ${riesgo(c.idx)}. Respuestas: ${c.cnt.conf} confirmadas, ${c.cnt.decl} declaradas sin verificar, ${c.cnt.hip} hipótesis por validar.`,
+   weak.length?`Mayor brecha: ${weak.map(d=>DIMS[d].n+' ('+c.dims[d]+'%)').join(' y ')}. Dimensión más sólida: ${DIMS[strong].n} (${c.dims[strong]}%).`:'Sin suficientes respuestas medidas para priorizar dimensiones.']});
+  B.push({h:'2. Diagnóstico de causa raíz y síntomas críticos',p:[
+   `Causa raíz dominante: ${m.causa}.`,
+   `Encuadre: producción — ${P('P3')} Estabilidad — ${P('P4')} Documentación — ${P('P5')}`,
+   `Gemba Walk: setups — ${P('P6')} Corte — ${P('P7')}`,
+   'Ponderación de causas (brecha del checklist + señales del Gemba; mayor = más probable):'],
+   ul:cs.map(x=>`${METHODS[x.k].causa}: ${x.v} (brecha ${x.gap}, señales ${x.sig})`)});
+  B.push({h:'2.1 Reto operativo y concordancia',p:[
+   S.reto.obs?`Observado en el gemba: ${S.reto.obs}`:'Observado en el gemba: sin registro.',
+   `Impacto principal: ${S.reto.tipo}${S.reto.impacto?' · '+S.reto.impacto:''}${S.reto.meta?' · Meta: '+S.reto.meta:''}.`,
+   `Preguntas vinculadas: ${ids.length?ids.join(', '):'ninguna'}. Resultado: ${rr.t}. ${rr.d}`]});
+  B.push({h:'2.2 Matriz de hallazgos del checklist (trazabilidad)',table:{head:['ID','Dimensión','Respuesta','Fuente','Estatus','Evidencia'],rows:S.qs.map(q=>{const a=S.ans[q.id]||{};return [q.id,DIMS[q.dim].n,a.l?(a.l==='D'?'D · sin evidencia':a.l+' · '+q.o[a.l]):'—',a.l&&a.l!=='D'?SRC[a.src]:'—',status(a)||'—',a.ev||'—'];})}});
+  B.push({h:'3. Propuesta de intervención técnica',p:[
+   `Enfoque: ${m.foco}`,
+   `Alcance: Fase 1 línea base y Gemba de confirmación (días 1–30); Fase 2 intervención al pie de máquina (días 31–60); Fase 3 estandarización y sostenimiento (días 61–90). Las horas de acompañamiento in-situ se definen con la línea base y el alcance acordado.`,
+   `Propuesta de valor: ${m.n}. ${m.mit}`,
+   'Entregables metodológicos:'],ul:m.ent.concat(weak.slice(0,2).map(d=>DIMS[d].fix))});
+  B.push({h:'4. Matriz de beneficios y prioridad de solución',p:['Las cifras son metas de referencia a validar con la línea base del cliente; no son una garantía de resultado.'],
+   ul:[
+   'Prioridad 1 (corto plazo): reducir el scrap de arranque (meta de referencia 20%–35%) y eliminar los paros por setup.',
+   'Prioridad 2 (mediano plazo): optimizar el CPU, proteger el herramental y estandarizar SOP entre turnos.',
+   'Prioridad 3 (largo plazo): emitir constancias oficiales (STPS DC-3 / SEP-CONOCER) y formar instructores internos.']
+   .concat(gaps.length?['Brechas medidas a atender primero: '+gaps.map(x=>x.q.id+' ('+DIMS[x.q.dim].n.split('. ')[1]+')').join('; ')+'.']:[])
+   .concat(hips.length?['Hipótesis por validar en el gemba de confirmación: '+hips.map(x=>x.q.id).join(', ')+'.']:[])});
+  B.push({h:'5. Siguiente paso',p:['Coordinar el Gemba Walk de confirmación presencial, validar la línea base de los indicadores del reto y acordar el alcance de la fase 1 con el responsable del área.']});
+  return {B,c};
+}
+function bHTML(B){return B.map(b=>`<h2>${esc(b.h)}</h2>`+(b.p?b.p.map(x=>`<p>${esc(x)}</p>`).join(''):'')+(b.ul?`<ul>${b.ul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(b.p2?`<p>${esc(b.p2)}</p>`:'')+(b.table?`<table class="p-table"><thead><tr>${b.table.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'')).join('');}
+function metaHTML(){const m=S.meta;return `<table class="p-meta"><tr><td><b>Empresa</b></td><td>${esc(m.empresa)}</td><td><b>Fecha</b></td><td>${esc(m.fecha)}</td></tr><tr><td><b>Contacto</b></td><td>${esc(m.contacto||'—')}</td><td><b>Consultor</b></td><td>${esc(m.consultor)}</td></tr><tr><td><b>Sector</b></td><td>${esc(SECTORS[S.sector].n)}</td><td><b>Área</b></td><td>${esc(m.area||'—')}</td></tr></table>`;}
+function buildPrintHTML(){const r=reportModel();return `<div class="p-eyebrow">RECSI CNC · Red Especializada y Certificada en Servicios de Ingeniería CNC</div><h1>Diagnóstico Gemba Walk · ${esc(SECTORS[S.sector].n)}</h1>${metaHTML()}${bHTML(r.B)}<div class="p-footer">RECSI CNC · Diagnóstico de consultoría. Los beneficios son hipótesis a validar con datos del cliente; este documento no sustituye una auditoría de cumplimiento.</div>`;}
+function reportText(){const r=reportModel();let t='DIAGNÓSTICO GEMBA WALK · RECSI CNC\n'+S.meta.empresa+' · '+SECTORS[S.sector].n+' · '+S.meta.fecha+'\n\n';r.B.forEach(b=>{t+=b.h.toUpperCase()+'\n';(b.p||[]).forEach(x=>t+=x+'\n');(b.ul||[]).forEach(x=>t+='• '+x+'\n');if(b.p2)t+=b.p2+'\n';if(b.table)b.table.rows.forEach(r=>t+=r[0]+' | '+r[2]+' | '+r[4]+'\n');t+='\n';});return t;}
+function renderResult(){
+  const r=reportModel(),c=r.c;
+  $('main').innerHTML=`<div class="score"><div class="big">${c.idx==null?'—':c.idx}<small>/100</small></div><div><b>${level(c.idx)}</b><br><span class="sub">${esc(S.meta.empresa)} · ${esc(SECTORS[S.sector].n)}</span></div></div>
+  <div class="dimbars">${Object.keys(DIMS).map(d=>`<div class="db"><span>${DIMS[d].n}</span><div class="tr"><i style="width:${c.dims[d]||0}%"></i></div><b>${c.dims[d]==null?'—':c.dims[d]+'%'}</b></div>`).join('')}</div>
+  <div class="actions"><button class="btn primary" id="sh">Compartir PDF por WhatsApp →</button><button class="btn" id="dl">Descargar PDF</button><button class="btn" id="cp">Copiar reporte completo</button><button class="btn" id="wc">Copiar resumen para WhatsApp</button><a class="btn" id="wa" target="_blank" rel="noopener">Abrir WhatsApp con el resumen</a></div>
+  <p class="sub">En el celular se abre el menú de compartir (elige WhatsApp). En computadora el PDF se descarga para adjuntarlo.</p>
+  <div class="report">${metaHTML()}${bHTML(r.B)}</div>
+  <div class="nav"><button class="btn" id="back">← Editar respuestas</button><button class="btn" id="new">Nuevo diagnóstico</button></div>`;
+  $('wa').href='https://wa.me/?text='+encodeURIComponent(waText());$('wc').onclick=async()=>{try{await navigator.clipboard.writeText(waText());note('Resumen copiado. Pégalo en WhatsApp.',true);}catch(e){note('No se pudo copiar automáticamente.');}};$('sh').onclick=sharePdf;$('dl').onclick=downloadPdfFile;
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(reportText());note('Reporte copiado. Pégalo en WhatsApp o correo.',true);}catch(e){note('No se pudo copiar automáticamente.');}};
+  $('back').onclick=()=>{S.step=NT+1;save();render();};
+  $('new').onclick=()=>{if(confirm('¿Borrar este diagnóstico y empezar uno nuevo?')){try{localStorage.removeItem('recsi-gws');}catch(e){}location.reload();}};
+}
+/* ---------- PDF ---------- */
+function pdfFileName(){const e=(S.meta.empresa||'diagnostico').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');return 'Gemba-Walk-RECSI-CNC-'+e+'.pdf';}
+function makePdfBlob(){return new Promise(function(res,rej){if(typeof html2pdf==='undefined'){rej(new Error('html2pdf no cargó'));return;}
+  const el=document.createElement('div');el.className='pdf-doc';el.innerHTML=buildPrintHTML();
+  html2pdf().set({margin:[10,10,12,10],filename:pdfFileName(),image:{type:'jpeg',quality:0.95},html2canvas:{scale:1.6,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['li','tr','h2','h3']}}).from(el).outputPdf('blob').then(res).catch(rej);});}
+function savePdf(b,n){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},4000);}
+async function sharePdf(){note('Generando el PDF, espera unos segundos…',true);
+  try{const b=await makePdfBlob(),n=pdfFileName(),f=new File([b],n,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Diagnóstico Gemba Walk RECSI CNC',text:waText()});note('PDF listo. Elige WhatsApp en el menú para enviarlo.',true);}
+    else{savePdf(b,n);note('El PDF se descargó en este equipo. Adjúntalo en WhatsApp (web o app) o en el correo.',false);}
+  }catch(e){if(e&&e.name==='AbortError')return;note('No se pudo generar el PDF. Usa "Copiar reporte completo" y pégalo en WhatsApp.',false);}}
+async function downloadPdfFile(){note('Generando el PDF, espera unos segundos…',true);try{savePdf(await makePdfBlob(),pdfFileName());note('PDF descargado.',true);}catch(e){note('No se pudo generar el PDF. Usa "Copiar reporte completo".',false);}}
+load();render();
